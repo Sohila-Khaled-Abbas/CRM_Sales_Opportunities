@@ -1,0 +1,31 @@
+DEFINE
+    /// Native Table/Matrix compatible SVG Progress Bar (set Measure Data Category = Image URL)
+    FUNCTION daxlib.svg.bar = (
+        pctValue  : DOUBLE,
+        fillColor : STRING,
+        barWidth  : INT64
+    ) =>
+        VAR _Clamped = MIN ( MAX ( pctValue, 0 ), 1 )
+        VAR _FillW   = ROUND ( _Clamped * barWidth, 1 )
+        VAR _Svg =
+            "<svg xmlns='http://www.w3.org/2000/svg' width='" & barWidth & "' height='12' viewBox='0 0 " & barWidth & " 12'>" &
+            "<rect x='0' y='1' width='" & barWidth & "' height='10' rx='5' fill='#171A21'/>" &
+            "<rect x='0' y='1' width='" & _FillW & "' height='10' rx='5' fill='" & fillColor & "'/>" &
+            "</svg>"
+        RETURN
+            "data:image/svg+xml;utf8," & _Svg
+
+    /// Native Table/Matrix compatible SVG Status Pill (set Measure Data Category = Image URL)
+    FUNCTION daxlib.svg.pill = (
+        labelText : STRING,
+        bgColor   : STRING,
+        fgColor   : STRING,
+        boxWidth  : INT64
+    ) =>
+        VAR _Svg =
+            "<svg xmlns='http://www.w3.org/2000/svg' width='" & boxWidth & "' height='24' viewBox='0 0 " & boxWidth & " 24'>" &
+            "<rect x='0.5' y='0.5' width='" & ( boxWidth - 1 ) & "' height='23' rx='6' fill='" & bgColor & "' stroke='" & fgColor & "' stroke-opacity='0.4'/>" &
+            "<text x='" & DIVIDE ( boxWidth, 2 ) & "' y='16' font-family='Segoe UI, sans-serif' font-size='12' font-weight='600' fill='" & fgColor & "' text-anchor='middle'>" & labelText & "</text>" &
+            "</svg>"
+        RETURN
+            "data:image/svg+xml;utf8," & _Svg

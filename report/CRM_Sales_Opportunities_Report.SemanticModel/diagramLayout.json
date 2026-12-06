@@ -1,0 +1,113 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 444.00495314584089,
+            "y": 483.02697537952849
+          },
+          "nodeIndex": "Dim_Accounts",
+          "nodeLineageTag": "ba88060f-f779-4f68-9493-15e678d72ffd",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 2
+        },
+        {
+          "location": {
+            "x": 773.71840191594674,
+            "y": 240.51348768976425
+          },
+          "nodeIndex": "Dim_Date",
+          "nodeLineageTag": "58b0be1b-5be5-4e9c-93f5-10969e1ba415",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 5
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": 311.77742259673431
+          },
+          "nodeIndex": "Dim_Products",
+          "nodeLineageTag": "735aef70-1156-4709-a6d3-9c26ca31b661",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 3
+        },
+        {
+          "location": {
+            "x": 539.71840191594674,
+            "y": -50
+          },
+          "nodeIndex": "Dim_SalesTeams",
+          "nodeLineageTag": "3c3dd673-bbe0-4bc6-a2a7-82ce3626037e",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 4
+        },
+        {
+          "location": {
+            "x": 338.66824630515578,
+            "y": 154.59067681262559
+          },
+          "nodeIndex": "Fact_SalesPipeline",
+          "nodeLineageTag": "b86e7dad-a521-41f7-8ce5-703e49ef47a2",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 6
+        },
+        {
+          "location": {
+            "x": 1061.8429260006958,
+            "y": 0
+          },
+          "nodeIndex": "_Measures",
+          "nodeLineageTag": "e4095584-a61f-4684-916e-e5fb4c597b9f",
+          "size": {
+            "height": 319.22984949672446,
+            "width": 234
+          },
+          "zIndex": 1
+        },
+        {
+          "location": {
+            "x": 1055.8908600485888,
+            "y": 343.079208734493
+          },
+          "nodeIndex": "Data_Dictionary",
+          "nodeLineageTag": "ec531d3a-08ab-45ff-84b2-5dd2d8d95e29",
+          "size": {
+            "height": 173.56572104472878,
+            "width": 234
+          },
+          "zIndex": 7
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 64.944814067551633,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "All tables",
+  "defaultDiagram": "All tables"
+}

@@ -1,0 +1,8 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "2fdc39ffa2276ff83bc4",
+  "displayName": "Pipeline Command",
+  "displayOption": "FitToPage",
+  "height": 2160,
+  "width": 3840
+}

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "775aa2a8bf49c06b1b7d",
+  "position": {
+    "x": 49,
+    "y": 213,
+    "z": 5001,
+    "height": 304,
+    "width": 331.45977011494256,
+    "tabOrder": 2000
+  },
+  "visualGroup": {
+    "displayName": "Nav_Sidebar_Overlays",
+    "groupMode": "ScaleMode",
+    "objects": {
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,141 @@
+table Dim_Date
+	lineageTag: 58b0be1b-5be5-4e9c-93f5-10969e1ba415
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: Short Date
+		lineageTag: 317c9fc0-89ae-4394-9e54-105d0bb4655c
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 092ace91-f649-45eb-a155-2e7fd8a712e1
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Quarter Number'
+		dataType: int64
+		formatString: 0
+		lineageTag: 15e4317c-a109-45b3-8df0-df91c672c748
+		summarizeBy: none
+		sourceColumn: Quarter Number
+
+		annotation SummarizationSetBy = Automatic
+
+	column Quarter
+		dataType: string
+		lineageTag: 25885bdd-e402-4fa2-bfbc-db1417a61399
+		summarizeBy: none
+		sourceColumn: Quarter
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Month Number'
+		dataType: int64
+		formatString: 0
+		lineageTag: 9ed8e80d-6af7-446f-b3e3-28222f35696b
+		summarizeBy: none
+		sourceColumn: Month Number
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month
+		dataType: string
+		lineageTag: c6780474-4f3a-46fc-a910-795385b72e00
+		summarizeBy: none
+		sourceColumn: Month
+		sortByColumn: 'Month Number'
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column Year-Month
+		dataType: string
+		lineageTag: e592ceca-ac4f-4e86-a90a-1bac5f06c63a
+		summarizeBy: none
+		sourceColumn: Year-Month
+		sortByColumn: 'Year-Month Sort'
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Year-Month Sort'
+		dataType: int64
+		formatString: 0
+		lineageTag: 81048b78-79d5-4921-84ec-58e979d531ec
+		summarizeBy: none
+		sourceColumn: Year-Month Sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Day of Week'
+		dataType: string
+		lineageTag: 731a4be3-67d3-4af0-b2b5-97c43721eebf
+		summarizeBy: none
+		sourceColumn: Day of Week
+		sortByColumn: 'Day of Week Number'
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Day of Week Number'
+		dataType: int64
+		formatString: 0
+		lineageTag: 0098ac30-238e-4575-bdb3-af0d701e79c0
+		summarizeBy: none
+		sourceColumn: Day of Week Number
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Dim_Date = m
+		mode: import
+		queryGroup: 01_Dimensions
+		source =
+				let
+				    // 1. Project only the two role-playing date columns from the cleaned fact query
+				    DateColumns = Table.SelectColumns(Fact_SalesPipeline, {"engage_date", "close_date"}),
+				
+				    // 2. Flatten both columns into one non-null list
+				    AllFactDates = List.RemoveNulls(
+				        List.Combine({DateColumns[engage_date], DateColumns[close_date]})
+				    ),
+				
+				    // 3. Dynamically snap to full calendar-year boundaries for DAX Time Intelligence
+				    StartDate = Date.StartOfYear(List.Min(AllFactDates)),
+				    EndDate = Date.EndOfYear(List.Max(AllFactDates)),
+				
+				    // 4. Generate contiguous daily grain
+				    DayCount = Duration.Days(EndDate - StartDate) + 1,
+				    DateList = List.Dates(StartDate, DayCount, #duration(1, 0, 0, 0)),
+				    ToTable = Table.FromList(DateList, Splitter.SplitByNothing(), {"Date"}, null, ExtraValues.Error),
+				    TypedDate = Table.TransformColumnTypes(ToTable, {{"Date", type date}}),
+				
+				    // 5. Add calendar attributes & numeric sort keys
+				    AddYear = Table.AddColumn(TypedDate, "Year", each Date.Year([Date]), Int64.Type),
+				    AddQuarterNum = Table.AddColumn(AddYear, "Quarter Number", each Date.QuarterOfYear([Date]), Int64.Type),
+				    AddQuarter = Table.AddColumn(AddQuarterNum, "Quarter", each "Q" & Text.From([Quarter Number]), type text),
+				    AddMonthNum = Table.AddColumn(AddQuarter, "Month Number", each Date.Month([Date]), Int64.Type),
+				    AddMonth = Table.AddColumn(AddMonthNum, "Month", each Date.ToText([Date], "MMM", "en-US"), type text),
+				    AddYearMonth = Table.AddColumn(AddMonth, "Year-Month", each Date.ToText([Date], "yyyy-MM", "en-US"), type text),
+				    AddYearMonthSort = Table.AddColumn(AddYearMonth, "Year-Month Sort", each [Year] * 100 + [Month Number], Int64.Type),
+				    AddDayOfWeek = Table.AddColumn(AddYearMonthSort, "Day of Week", each Date.DayOfWeekName([Date], "en-US"), type text),
+				    AddDayOfWeekNum = Table.AddColumn(AddDayOfWeek, "Day of Week Number", each Date.DayOfWeek([Date], Day.Monday) + 1, Int64.Type),
+				    SetPrimaryKey = Table.AddKey(AddDayOfWeekNum, {"Date"}, true)
+				in
+				    SetPrimaryKey
+
+	annotation PBI_ResultType = Table
+

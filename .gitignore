@@ -1,0 +1,118 @@
+# =====================================================================
+# CRM Sales Opportunities - Power BI Project (.pbip)
+#
+# Power BI Desktop writes its own two-line .gitignore when you save as a
+# PBIP. This file replaces it with the full set of rules this folder
+# needs, grouped by what is being excluded and why.
+#
+# Rule of thumb: text that describes the report belongs in Git. Anything
+# binary, machine-local, or holding the raw data does not.
+# =====================================================================
+
+
+# ---------------------------------------------------------------------
+# 1. Power BI local cache and per-machine settings
+#
+# These are the two rules Microsoft ships by default for PBIP folders.
+#   cache.abf          a copy of the model WITH its data, often hundreds
+#                      of MB. Desktop opens fine without it (model
+#                      definition, no rows) and rebuilds it on refresh.
+#   localSettings.json this machine's paths and preview flags. Different
+#                      on every computer, so it only creates conflicts.
+# ---------------------------------------------------------------------
+**/.pbi/cache.abf
+**/.pbi/localSettings.json
+
+# Query steps saved but not yet applied. Excluding it keeps half-finished
+# Power Query work out of the history; delete this line if you would
+# rather track it.
+**/.pbi/unappliedChanges.json
+
+
+# ---------------------------------------------------------------------
+# 2. Binary Power BI files
+#
+# Git cannot diff a binary. A .pbix in the repo means every save is an
+# opaque blob, no review, no merge. The .pbip project is the tracked
+# source; the .pbix is a build output at best.
+# ---------------------------------------------------------------------
+*.pbix
+*.pbit
+*.pbids
+
+
+# ---------------------------------------------------------------------
+# 3. Source database
+#
+# The Access file holds the full dataset and is binary. It is the data,
+# not the model, so it stays out. The CSVs in the repo root are the
+# portable copy. The .laccdb file is Access's lock file and changes every time
+# the database is opened.
+# ---------------------------------------------------------------------
+*.accdb
+*.laccdb
+*.mdb
+
+
+# ---------------------------------------------------------------------
+# 4. Operating system clutter
+#
+# Thumbnail caches, folder settings and recycle bins. Pure noise in a
+# diff, and Desktop.ini can carry local paths.
+# ---------------------------------------------------------------------
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+
+# ---------------------------------------------------------------------
+# 5. Editor and tool settings
+#
+# VS Code workspace settings often contain absolute paths from one
+# machine. Keep the folder out, but allow the recommended-extensions
+# file, which is useful to anyone who clones the repo.
+# ---------------------------------------------------------------------
+.vscode/*
+!.vscode/extensions.json
+
+
+# ---------------------------------------------------------------------
+# 6. Crash and temporary files
+#
+# Office and Power BI leave "~$" lock files and .tmp/.bak copies behind
+# when they close badly. None of them belong in history.
+# ---------------------------------------------------------------------
+~$*
+*.tmp
+*.bak
+*.log
+
+
+# ---------------------------------------------------------------------
+# 7. Local secrets
+#
+# Nothing in this project needs a credential today, but if a gateway
+# connection or an API key is ever added, it goes in a local .env and
+# never in a committed file.
+# ---------------------------------------------------------------------
+.env
+.env.*
+
+
+# =====================================================================
+# Deliberately NOT ignored - these must be committed:
+#
+#   *.pbip                  entry point that points at the report folder
+#   .platform               project metadata
+#   definition.pbir         report to model binding
+#   definition.pbism        model format version
+#   definition/             TMDL tables, relationships, and PBIR page and
+#                           visual JSON - this is the actual project
+#   StaticResources/        images and theme files the report uses
+#   .pbi/editorSettings.json  shared editor settings, meant to travel
+#   *.csv                   the dataset, small and diffable
+#   README.md, .gitignore
+# =====================================================================
+

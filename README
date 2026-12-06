@@ -1,0 +1,295 @@
+# CRM Sales Opportunities: B2B Sales Pipeline Analysis
+
+![Power BI](https://img.shields.io/badge/Power%20BI-Desktop-F2C811?logo=powerbi&logoColor=black)
+![Format](https://img.shields.io/badge/format-PBIP%20%2B%20TMDL-1f6feb)
+![Model](https://img.shields.io/badge/model-star%20schema-6f42c1)
+![Pages](https://img.shields.io/badge/report-4%20pages%20%7C%203840%C3%972160-2ea043)
+
+A four-page Power BI report that follows a B2B sales pipeline from raw opportunity records to the decisions a sales manager has to make: where the pipeline is stuck, how fast deals move, who is closing, and which accounts and products actually win.
+
+The report is built as a **Power BI Project (`.pbip`)** with the semantic model in **TMDL** and the report in **PBIR**. Every table, measure and visual is stored as readable text, so the whole thing is version-controlled with Git instead of living in an opaque `.pbix` file.
+
+<!-- Optional: drop screenshots into docs/images/ and uncomment.
+![Pipeline Command](docs/images/pipeline-command.png)
+![Sales Org Velocity](docs/images/sales-org-velocity.png)
+-->
+
+## Contents
+
+- [CRM Sales Opportunities: B2B Sales Pipeline Analysis](#crm-sales-opportunities-b2b-sales-pipeline-analysis)
+  - [Contents](#contents)
+  - [What this project is](#what-this-project-is)
+  - [Business questions](#business-questions)
+  - [Report pages](#report-pages)
+  - [Data model](#data-model)
+  - [Measures and the custom cards](#measures-and-the-custom-cards)
+  - [Repository structure](#repository-structure)
+  - [Getting started](#getting-started)
+  - [Version control workflow](#version-control-workflow)
+  - [Source data](#source-data)
+  - [Known limitations](#known-limitations)
+  - [What I would build next](#what-i-would-build-next)
+  - [Attribution](#attribution)
+
+## What this project is
+
+A sales pipeline is easy to report badly. A single "total pipeline value" number hides the fact that most of the value sits in deals that will never close, and a win rate calculated over all rows hides the difference between a rep who closes small deals fast and one who sits on large deals for months.
+
+This report was built to answer those questions properly, on a CRM export of the full opportunity history of a (fictional) computer hardware company. It does three things:
+
+1. **Models the pipeline as a star schema** so every metric can be sliced by account, product, sales team and date without ambiguity.
+2. **Separates the two questions people confuse**: how much pipeline exists, and how much of it converts. Open pipeline value, win rate and cycle time are defined as separate measures with explicit denominators.
+3. **Presents it on a designed 4K canvas**, with KPI cards built as HTML/CSS rendered from DAX rather than dropped in as default visuals.
+
+Everything here is my own work: the model, the DAX, the page layout and the card design.
+
+## Business questions
+
+The report is organised around four questions a sales manager asks in order:
+
+| # | Question | Where it is answered |
+|---|----------|----------------------|
+| 1 | How healthy is the pipeline right now, and where is the value concentrated? | Pipeline Command |
+| 2 | How fast do deals move, and who converts them? | Sales Org Velocity |
+| 3 | Which accounts and which products win, and at what price? | Account & SKU Intel |
+| 4 | What should I look at first? | Home |
+
+## Report pages
+
+Four pages, each on a **3840 x 2160** canvas (4K, 16:9), designed for a large-format display and a fixed layout rather than a phone screen.
+
+| Page | Purpose | What is on it |
+|------|---------|---------------|
+| **Home** | Landing page and summary | Headline KPIs, a short read on the current quarter, navigation into the three analysis pages |
+| **Pipeline Command** | Pipeline health | Open pipeline value and deal counts by stage, value by product and by sales agent, conversion from stage to stage |
+| **Sales Org Velocity** | Speed and conversion | Cycle time from engage date to close date, win rate by team, manager and agent, quarter-over-quarter trend |
+| **Account & SKU Intel** | Customer and product detail | Revenue and win rate by account and by sector, product series performance, account-level drill-down |
+
+The canvas is deliberately not responsive. It is a presentation surface, sized for a 4K screen or a projector.
+
+## Data model
+
+A star schema: one fact table at the grain of a single sales opportunity, four dimensions around it.
+
+```mermaid
+erDiagram
+    Dim_Accounts    ||--o{ Fact_SalesPipeline : "account"
+    Dim_Products    ||--o{ Fact_SalesPipeline : "product"
+    Dim_SalesTeams  ||--o{ Fact_SalesPipeline : "sales_agent"
+    Dim_Date        ||--o{ Fact_SalesPipeline : "engage_date / close_date"
+
+    Fact_SalesPipeline {
+        string  opportunity_id PK
+        string  account FK
+        string  product FK
+        string  sales_agent FK
+        string  deal_stage
+        date    engage_date FK
+        date    close_date
+        decimal close_value
+    }
+
+    Dim_Accounts {
+        string  account PK
+        string  sector
+        int     year_established
+        decimal revenue
+        int     employees
+        string  office_location
+        string  subsidiary_of
+    }
+
+    Dim_Products {
+        string  product PK
+        string  series
+        decimal sales_price
+    }
+
+    Dim_SalesTeams {
+        string  sales_agent PK
+        string  manager
+        string  regional_office
+    }
+
+    Dim_Date {
+        date    Date PK
+        int     Year
+        int     Quarter
+        int     Month
+        string  MonthName
+    }
+```
+
+| Table | Type | Grain | Key | Notes |
+|-------|------|-------|-----|-------|
+| `Fact_SalesPipeline` | Fact | One row per sales opportunity | `opportunity_id` | Deal stage, engage date, close date, close value |
+| `Dim_Accounts` | Dimension | One row per customer account | `account` | Sector, revenue, employees, office location, parent company |
+| `Dim_Products` | Dimension | One row per product | `product` | Product series and list price |
+| `Dim_SalesTeams` | Dimension | One row per sales agent | `sales_agent` | Manager and regional office |
+| `Dim_Date` | Dimension | One row per calendar date | `Date` | Dedicated date dimension, used for both engage date and close date |
+
+Design decisions worth knowing:
+
+- **Two dates, one dimension.** The active relationship from `Dim_Date` follows the engage date. Measures that need to look at close date switch the relationship with `USERELATIONSHIP` instead of carrying a second, near-duplicate date table.
+- **One fact, four dimensions, no snowflaking.** Accounts, products and sales teams each sit in a single flat dimension, so a slice never has to walk a chain of lookup tables to reach the fact.
+- **`close_value` is only meaningful on closed deals.** Open opportunities carry no value in that column, which is why open pipeline value and won revenue are separate measures rather than one sum.
+
+## Measures and the custom cards
+
+The model holds **19 DAX measures**, in four groups:
+
+| Group | What it covers |
+|-------|----------------|
+| Volume | Opportunity counts, open deals, deals by stage |
+| Value | Open pipeline value, won revenue, average deal size |
+| Conversion | Win rate, stage-to-stage conversion, with explicit denominators |
+| Velocity | Days to close, cycle time by team, period-over-period change |
+
+A handful of measures return **HTML and CSS as strings** and are rendered as cards on the page instead of using native visuals. That is what gives the report its typography and layout, but it has a real cost: each card is a long DAX string with its own inline CSS, so a change to the shared look means editing several measures, and the diffs in Git are noisy. See [Known limitations](#known-limitations).
+
+## Repository structure
+
+```
+CRM_Sales_Opportunities/
+├── CRM_Sales_Opportunities_Report.pbip        # entry point: points at the report folder
+├── CRM_Sales_Opportunities_Report.Report/     # the report (PBIR format)
+│   ├── definition.pbir                        # which semantic model the report uses
+│   ├── definition/
+│   │   ├── report.json                        # theme, registered images
+│   │   ├── version.json
+│   │   └── pages/                             # one folder per page, one visual.json per visual
+│   ├── StaticResources/                       # images and theme files
+│   └── .pbi/                                  # local settings and cache (not committed)
+├── CRM_Sales_Opportunities_Report.SemanticModel/
+│   ├── definition.pbism                       # model format version
+│   ├── definition/                            # TMDL: model.tmdl, tables/, relationships.tmdl
+│   └── .pbi/                                  # cache.abf and local settings (not committed)
+├── .platform                                  # project metadata
+├── .gitignore
+├── README.md
+│
+├── accounts.csv                               # source data, tracked
+├── products.csv
+├── sales_pipeline.csv
+├── sales_teams.csv
+├── data_dictionary.csv
+└── CRM_Sales_Pipeline.accdb                   # source database (not committed)
+```
+
+Folder names follow the PBIP convention: Power BI Desktop adds the `.Report` and `.SemanticModel` suffixes next to the `.pbip` file, and the `.pbi` subfolders hold machine-local state. Only the `.pbip` file is the fixed entry point.
+
+## Getting started
+
+**Prerequisites**
+
+- Power BI Desktop, current version
+- The Power BI Project preview features enabled: `File > Options and settings > Options > Preview features`, then tick the PBIP save option with **TMDL** for the model and **PBIR** for the report
+- Git, and optionally VS Code with the TMDL extension for reading `.tmdl` files
+
+**Open the project**
+
+```bash
+git clone https://github.com/<your-username>/CRM_Sales_Opportunities.git
+```
+
+Then open `CRM_Sales_Opportunities_Report.pbip` in Power BI Desktop. You can also open `definition.pbir` inside the report folder; both land in the same place.
+
+The project ships without `.pbi/cache.abf`, which is the local copy of the model data. Desktop opens the full model with no rows loaded, so **click Refresh once** after opening.
+
+**Point it at the data**
+
+The model reads from a local Microsoft Access database (`CRM_Sales_Pipeline.accdb`) through an absolute file path, so a fresh clone cannot refresh until that is changed. Two ways to fix it:
+
+1. **Repoint to the CSVs in this repo** (recommended for anyone cloning it). In Power BI Desktop: `Transform data > Data source settings > Change Source`, and point each table at `accounts.csv`, `products.csv`, `sales_pipeline.csv` and `sales_teams.csv` in the project root. Set the column types after loading.
+2. **Keep Access.** Place the `.accdb` somewhere on your machine and edit the path in the Power Query expression for each query.
+
+The `.accdb` file is not in this repository: it is a binary, it holds the full dataset, and Git cannot diff it.
+
+## Version control workflow
+
+This is the reason the project is a `.pbip` and not a `.pbix`. A `.pbix` is a single binary blob: change one colour and Git records that "a file changed", with no way to review it and no way to merge two people's work. A PBIP folder is text, so a change to one measure shows up as a diff of one `.tmdl` file.
+
+**The loop**
+
+1. Open the `.pbip` in Power BI Desktop and make the change.
+2. Save. The files in the folder change, not a blob.
+3. In VS Code, review the diff. `Source Control` lists exactly which `.tmdl`, `.json` and `visual.json` files moved.
+4. Commit with a message that says what changed, and push.
+
+```bash
+git add .
+git commit -m "Win rate: exclude deals still open from the denominator"
+git push
+```
+
+**First push**
+
+```bash
+git add .
+git commit -m "Initial commit: CRM Sales Opportunities report"
+git branch -M main
+git remote add origin https://github.com/<your-username>/CRM_Sales_Opportunities.git
+git push -u origin main
+```
+
+**Housekeeping that saves trouble later**
+
+- **Line endings.** Power BI Desktop writes CRLF. Tell Git to normalise them, or every save looks like the whole file changed:
+
+  ```bash
+  git config --global core.autocrlf true
+  ```
+
+- **Hand-edited files** (TMDL or JSON edited outside Desktop) must be saved as UTF-8 **without BOM**, or Desktop will refuse to apply them.
+- **What not to commit**: `.pbi/cache.abf`, `.pbi/localSettings.json`, `.pbi/unappliedChanges.json`, any `.pbix`, the `.accdb`. All handled by the `.gitignore` in this repo.
+- **Rolling back** one file to an earlier commit:
+
+  ```bash
+  git checkout <commit-sha> -- "CRM_Sales_Opportunities_Report.SemanticModel/definition/tables/_Measures.tmdl"
+  ```
+
+- **Branches** work normally. Create one per experiment, because a TMDL merge conflict is readable and fixable, while a `.pbix` conflict is not.
+
+## Source data
+
+Five CSVs plus a data dictionary, all from the Maven Analytics **CRM Sales Opportunities** playground dataset: B2B sales pipeline data for a fictitious company that sells computer hardware.
+
+| File | Grain | Key fields |
+|------|-------|------------|
+| `sales_pipeline.csv` | One row per opportunity | `opportunity_id`, `sales_agent`, `product`, `account`, `deal_stage`, `engage_date`, `close_date`, `close_value` |
+| `accounts.csv` | One row per customer account | `account`, `sector`, `year_established`, `revenue`, `employees`, `office_location`, `subsidiary_of` |
+| `products.csv` | One row per product | `product`, `series`, `sales_price` |
+| `sales_teams.csv` | One row per sales agent | `sales_agent`, `manager`, `regional_office` |
+| `data_dictionary.csv` | Field definitions | `Table`, `Field`, `Description` |
+
+`data_dictionary.csv` is the authoritative field list. `deal_stage` runs from prospecting through engaging and won or lost; `close_value` is only populated for closed deals.
+
+## Known limitations
+
+These are the things I would fix before calling this production-grade.
+
+1. **The model points at a local Access file.** `CRM_Sales_Pipeline.accdb` lives at an absolute path on my machine, so the committed project will not refresh anywhere else until the source is changed. The CSVs in the repo root make it portable; repointing the queries is the fix.
+2. **Fixed 4K canvas.** The layout is designed at 3840 x 2160. On a 1080p laptop the type is small, and it does not reflow for mobile. A second, smaller layout or a responsive theme would be the fix.
+3. **HTML cards are long DAX strings.** Several measures build HTML and CSS by concatenation. They look good, but the CSS is repeated per measure and they diff badly in Git. A shared CSS measure, or moving to a proper custom visual, would cut that maintenance cost.
+4. **No test layer.** There is no data quality check or measure regression test. A handful of assertions on row counts, key uniqueness and stage values would catch a broken refresh before the numbers reach a page.
+5. **Desktop only.** Nothing here is published to the Power BI service, so there is no scheduled refresh, no row-level security and no sharing model. That is the next step if this goes to a real stakeholder.
+6. **The data is synthetic.** Every account, product and sales agent is fictional. The report demonstrates method and design, not conclusions about a real market.
+7. **Preview features required.** PBIP with TMDL and PBIR needs a current Power BI Desktop with those preview features on. Older builds cannot open the project.
+
+## What I would build next
+
+- Repoint the model at the CSVs, or parameterise the source path so a clone refreshes with no edits.
+- Pull the shared card CSS into one measure so the look is defined once.
+- Add a small data quality page or a Power Query validation step.
+- Publish to a Fabric workspace and wire Git integration, so the repo becomes the source of truth for a deployed report.
+
+## Attribution
+
+**Data.** CRM Sales Opportunities dataset, published by [Maven Analytics](https://mavenanalytics.io/data-playground/crm-sales-opportunities) as a free playground dataset and listed there as public domain, originally sourced from data.world. It describes a fictional computer hardware company; no real company, customer or employee data is included in this repository.
+
+**Work.** The semantic model, DAX, report design and page layout are my own. The dataset is not.
+
+---
+
+Built by **Sohila Khaled**. Questions or feedback: open an issue on this repository.
+

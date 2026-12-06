@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "CRM_Sales_Opportunities_Report"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "8707921a-75f5-41e3-bc41-6faadf500388"
+  }
+}

@@ -1,0 +1,842 @@
+table _Measures
+	lineageTag: e4095584-a61f-4684-916e-e5fb4c597b9f
+
+	measure 'Total Revenue' =
+			
+			SUM ( Fact_SalesPipeline[close_value] )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 01_Revenue & Pipeline
+		lineageTag: ab981eb0-227c-4918-9959-9361beb45d44
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Won Deals' =
+			
+			CALCULATE ( COUNTROWS ( Fact_SalesPipeline ), Fact_SalesPipeline[deal_stage] = "Won" )
+		formatString: 0
+		displayFolder: 01_Revenue & Pipeline
+		lineageTag: 016dbacb-9076-467f-ad50-8ba408ab235d
+
+	measure 'Lost Deals' =
+			
+			CALCULATE ( COUNTROWS ( Fact_SalesPipeline ), Fact_SalesPipeline[deal_stage] = "Lost" )
+		formatString: 0
+		displayFolder: 01_Revenue & Pipeline
+		lineageTag: 655fe90e-94bd-4887-8479-0179135d90de
+
+	measure 'Closed Deals' =
+			
+			[Won Deals] + [Lost Deals]
+		formatString: 0
+		displayFolder: 01_Revenue & Pipeline
+		lineageTag: 9e3b5b46-520c-486f-a3c9-78971dcf2526
+
+	measure 'Open Pipeline Deals' =
+			
+			CALCULATE (
+			    COUNTROWS ( Fact_SalesPipeline ),
+			    Fact_SalesPipeline[deal_stage] IN { "Prospecting", "Engaging" },
+			    REMOVEFILTERS ( Dim_Date )
+			)
+		formatString: 0
+		displayFolder: 01_Revenue & Pipeline
+		lineageTag: ad4b3544-3f09-4322-8764-b63c6bf94098
+
+	measure 'Open Pipeline Value' =
+			
+			CALCULATE (
+			    SUMX (
+			        FILTER (
+			            Fact_SalesPipeline,
+			            Fact_SalesPipeline[deal_stage] IN { "Prospecting", "Engaging" }
+			        ),
+			        RELATED ( Dim_Products[sales_price] )
+			    ),
+			    REMOVEFILTERS ( Dim_Date )
+			)
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 01_Revenue & Pipeline
+		lineageTag: 23572242-b3c0-4575-8554-443a4321171c
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Win Rate %' =
+			
+			DIVIDE ( [Won Deals], [Closed Deals] )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 02_Conversion & Velocity
+		lineageTag: 726786ac-adaa-4103-af49-ecef9da3a478
+
+	measure 'Avg Won Deal Size' =
+			
+			CALCULATE (
+			    AVERAGE ( Fact_SalesPipeline[close_value] ),
+			    Fact_SalesPipeline[deal_stage] = "Won"
+			)
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 02_Conversion & Velocity
+		lineageTag: 028e8ace-f79d-4e3a-8e73-47a3fc9443b7
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Avg Sales Cycle (Days)' =
+			
+			AVERAGEX (
+			    FILTER (
+			        Fact_SalesPipeline,
+			        Fact_SalesPipeline[deal_stage] IN { "Won", "Lost" }
+			            && NOT ISBLANK ( Fact_SalesPipeline[engage_date] )
+			    ),
+			    DATEDIFF ( Fact_SalesPipeline[engage_date], Fact_SalesPipeline[close_date], DAY )
+			)
+		formatString: 0.0 "days"
+		displayFolder: 02_Conversion & Velocity
+		lineageTag: 327fff76-5953-46cd-90c8-4a1a7bd89aaa
+
+		annotation PBI_FormatHint = {"isCustom":true}
+
+	measure 'List Price Benchmark' =
+			
+			SUMX (
+			    FILTER ( Fact_SalesPipeline, Fact_SalesPipeline[deal_stage] = "Won" ),
+			    RELATED ( Dim_Products[sales_price] )
+			)
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 03_Price Realization
+		lineageTag: a5cd51ea-0bd9-4f91-858d-10b113e8a1aa
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Price Realization %' =
+			
+			DIVIDE ( [Total Revenue], [List Price Benchmark] )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 03_Price Realization
+		lineageTag: 9c8ac5c1-87ab-4eed-ae83-67b181167f7a
+
+	measure 'Price Variance $' =
+			
+			[Total Revenue] - [List Price Benchmark]
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 03_Price Realization
+		lineageTag: b1db226b-86e4-429c-a56f-45108f1fbc93
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Deals Engaged' =
+			
+			CALCULATE (
+			    COUNTROWS ( Fact_SalesPipeline ),
+			    USERELATIONSHIP ( Dim_Date[Date], Fact_SalesPipeline[engage_date] )
+			)
+		formatString: 0
+		displayFolder: 04_Time Intelligence & Intake
+		lineageTag: f7c206fd-9d2a-4223-9c26-7833c9a9fb5b
+
+	measure 'Revenue PM' =
+			
+			CALCULATE ( [Total Revenue], DATEADD ( Dim_Date[Date], -1, MONTH ) )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 04_Time Intelligence & Intake
+		lineageTag: c49b2e17-dfc7-4c34-aa11-44f70bfeb0f0
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Revenue MoM %' =
+			
+			DIVIDE ( [Total Revenue] - [Revenue PM], [Revenue PM] )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 04_Time Intelligence & Intake
+		lineageTag: 226d5e08-afc2-44e8-a958-1e29410f68af
+
+	measure 'Matrix Revenue' =
+			
+			VAR _IsChildLevel = ISINSCOPE ( Dim_Accounts[account] )
+			VAR _ChildCount =
+			    CALCULATE (
+			        COUNTROWS ( Dim_Accounts ),
+			        REMOVEFILTERS ( Dim_Accounts[account] ),
+			        VALUES ( Dim_Accounts[Parent Account] )
+			    )
+			RETURN
+			IF (
+			    _IsChildLevel && _ChildCount = 1,
+			    BLANK (),
+			    [Total Revenue]
+			)
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 01_Revenue & Pipeline
+		lineageTag: 7a8620df-4235-4c9a-a007-3260090c11a5
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure Landing_Welcome_HTML =
+			
+			// 1. Single-Pass Scalar Measures & Data-Driven Period Anchor (Zero TODAY/NOW)
+			VAR _MaxCloseDate     = COALESCE ( MAX ( Fact_SalesPipeline[close_date] ), MAX ( Dim_Date[Date] ) )
+			VAR _MinEngageDate    = MIN ( Fact_SalesPipeline[engage_date] )
+			VAR _ActiveYM         = FORMAT ( _MaxCloseDate, "yyyy-MM" )
+			VAR _ActiveMonthLabel = FORMAT ( _MaxCloseDate, "MMMM yyyy" )
+			VAR _CoverageLabel    = FORMAT ( _MinEngageDate, "MMM yyyy" ) & " – " & _ActiveMonthLabel
+			
+			VAR _TotalRev         = [Total Revenue]
+			VAR _RevText          = FORMAT ( _TotalRev, "$#,0" )
+			VAR _LatestMoM        = CALCULATE ( [Revenue MoM %], Dim_Date[Year-Month] = _ActiveYM )
+			VAR _MoMText          = IF ( ISBLANK ( _LatestMoM ), "0.0%", FORMAT ( _LatestMoM, "+0.0%;-0.0%;0.0%" ) )
+			VAR _MoMClass         = IF ( _LatestMoM >= 0, "delta-pos", "delta-neg" )
+			
+			VAR _OpenVal          = [Open Pipeline Value]
+			VAR _OpenValText      = FORMAT ( _OpenVal, "$#,0" )
+			VAR _OpenDeals        = [Open Pipeline Deals]
+			VAR _OpenDealsText    = FORMAT ( _OpenDeals, "#,0" )
+			VAR _ProspDeals       = [Prospecting Deals]
+			VAR _ProspDealsText   = FORMAT ( _ProspDeals, "#,0" )
+			VAR _EngDeals         = [Engaging Deals]
+			VAR _EngDealsText     = FORMAT ( _EngDeals, "#,0" )
+			
+			VAR _WonDeals         = [Won Deals]
+			VAR _LostDeals        = [Lost Deals]
+			VAR _ClosedDeals      = [Closed Deals]
+			VAR _WonText          = FORMAT ( _WonDeals, "#,0" )
+			VAR _LostText         = FORMAT ( _LostDeals, "#,0" )
+			VAR _ClosedText       = FORMAT ( _ClosedDeals, "#,0" )
+			VAR _WinRateText      = FORMAT ( [Win Rate %], "0.0%" )
+			
+			VAR _AvgDealText      = FORMAT ( [Avg Won Deal Size], "$#,0" )
+			VAR _AvgCycleText     = FORMAT ( [Avg Sales Cycle (Days)], "0.0" ) & "d"
+			VAR _PriceRealText    = FORMAT ( [Price Realization %], "0.0%" )
+			VAR _PriceVarText     = FORMAT ( [Price Variance $], "+$#,0;-$#,0;$0" )
+			
+			// 2. Stage Breakdown (Single Scan via Stage Measures)
+			VAR _AllDeals         = MAX ( _ProspDeals + _EngDeals + _WonDeals + _LostDeals, 1 )
+			VAR _AllDealsText     = FORMAT ( _AllDeals, "#,0" )
+			VAR _ProspVal         = CALCULATE ( [Open Pipeline Value], Fact_SalesPipeline[deal_stage] = "Prospecting" )
+			VAR _EngVal           = CALCULATE ( [Open Pipeline Value], Fact_SalesPipeline[deal_stage] = "Engaging" )
+			VAR _LostListVal      = CALCULATE ( SUMX ( Fact_SalesPipeline, RELATED ( Dim_Products[sales_price] ) ), Fact_SalesPipeline[deal_stage] = "Lost" )
+			VAR _TotalTrackedText = FORMAT ( _ProspVal + _EngVal + _TotalRev, "$#,0" )
+			
+			VAR _ProspPct         = ROUND ( DIVIDE ( _ProspDeals, _AllDeals ) * 100, 1 )
+			VAR _EngPct           = ROUND ( DIVIDE ( _EngDeals, _AllDeals ) * 100, 1 )
+			VAR _WonPct           = ROUND ( DIVIDE ( _WonDeals, _AllDeals ) * 100, 1 )
+			VAR _LostPct          = ROUND ( DIVIDE ( _LostDeals, _AllDeals ) * 100, 1 )
+			
+			// 3. Table: Deals Closing in Active Period (Single TOPN Pass)
+			VAR _ClosingTbl =
+			    TOPN (
+			        9,
+			        FILTER (
+			            Fact_SalesPipeline,
+			            NOT ISBLANK ( Fact_SalesPipeline[close_date] )
+			                && FORMAT ( Fact_SalesPipeline[close_date], "yyyy-MM" ) = _ActiveYM
+			        ),
+			        Fact_SalesPipeline[close_value], DESC,
+			        Fact_SalesPipeline[close_date], DESC
+			    )
+			
+			VAR _ClosingRows =
+			    CONCATENATEX (
+			        _ClosingTbl,
+			        VAR _Stg = Fact_SalesPipeline[deal_stage]
+			        VAR _IsWon = ( _Stg = "Won" )
+			        RETURN
+			            "<tr><td class='mono-id'>" & Fact_SalesPipeline[opportunity_id] &
+			            "</td><td class='cell-strong'>" & COALESCE ( Fact_SalesPipeline[account], "Unassigned Account" ) &
+			            "</td><td>" & Fact_SalesPipeline[product] &
+			            "</td><td>" & Fact_SalesPipeline[sales_agent] &
+			            "</td><td><span class='stg-tag " & IF ( _IsWon, "badge-won", "badge-lost" ) & "'>" & _Stg &
+			            "</span></td><td class='num'>" & IF ( _IsWon, FORMAT ( Fact_SalesPipeline[close_value], "$#,0" ), "$0" ) & "</td></tr>",
+			        "",
+			        Fact_SalesPipeline[close_value], DESC,
+			        Fact_SalesPipeline[close_date], DESC
+			    )
+			
+			// 4. Table: Accounts Needing Attention (Pre-materialized Virtual Table)
+			VAR _AttentionTbl =
+			    TOPN (
+			        9,
+			        FILTER (
+			            ADDCOLUMNS (
+			                SUMMARIZE ( Dim_Accounts, Dim_Accounts[account], Dim_Accounts[sector], Dim_Accounts[Account Structure] ),
+			                "@OpenCnt", [Open Pipeline Deals],
+			                "@OpenVal", [Open Pipeline Value],
+			                "@ClosedCnt", [Closed Deals],
+			                "@WR", [Win Rate %]
+			            ),
+			            NOT ISBLANK ( Dim_Accounts[account] ) && [@OpenCnt] > 0 && [@ClosedCnt] > 0
+			        ),
+			        [@WR], ASC,
+			        [@OpenVal], DESC
+			    )
+			
+			VAR _AttentionRows =
+			    CONCATENATEX (
+			        _AttentionTbl,
+			        "<tr><td class='cell-strong'>" & Dim_Accounts[account] &
+			        "</td><td>" & Dim_Accounts[sector] &
+			        "</td><td class='cell-muted'>" & Dim_Accounts[Account Structure] &
+			        "</td><td class='num'>" & FORMAT ( [@OpenCnt], "#,0" ) &
+			        "</td><td class='num'>" & FORMAT ( [@OpenVal], "$#,0" ) &
+			        "</td><td class='num delta-neg'>" & FORMAT ( [@WR], "0.0%" ) & "</td></tr>",
+			        "",
+			        [@WR], ASC,
+			        [@OpenVal], DESC
+			    )
+			
+			// 5. Table: Top Agents by Win Rate (Pre-materialized Virtual Table)
+			VAR _AgentTbl =
+			    TOPN (
+			        9,
+			        FILTER (
+			            ADDCOLUMNS (
+			                SUMMARIZE ( Dim_SalesTeams, Dim_SalesTeams[sales_agent], Dim_SalesTeams[manager], Dim_SalesTeams[regional_office] ),
+			                "@W", [Won Deals],
+			                "@C", [Closed Deals],
+			                "@WR", [Win Rate %],
+			                "@Rev", [Total Revenue]
+			            ),
+			            NOT ISBLANK ( Dim_SalesTeams[sales_agent] ) && [@C] >= 20
+			        ),
+			        [@WR], DESC,
+			        [@Rev], DESC
+			    )
+			
+			VAR _AgentRows =
+			    CONCATENATEX (
+			        _AgentTbl,
+			        "<tr><td class='cell-strong'>" & Dim_SalesTeams[sales_agent] &
+			        "</td><td>" & Dim_SalesTeams[manager] &
+			        "</td><td class='cell-muted'>" & Dim_SalesTeams[regional_office] &
+			        "</td><td class='num'>" & FORMAT ( [@W], "#,0" ) & " / " & FORMAT ( [@C], "#,0" ) &
+			        "</td><td class='num delta-pos'>" & FORMAT ( [@WR], "0.0%" ) &
+			        "</td><td class='num'>" & FORMAT ( [@Rev], "$#,0" ) & "</td></tr>",
+			        "",
+			        [@WR], DESC,
+			        [@Rev], DESC
+			    )
+			
+			// 6. Right Rail: Alerts & Recent Closed Activity
+			VAR _UnassignedText = FORMAT ( CALCULATE ( COUNTROWS ( Fact_SalesPipeline ), ISBLANK ( Fact_SalesPipeline[account] ) ), "#,0" )
+			
+			VAR _ActivityFeed =
+			    CONCATENATEX (
+			        TOPN ( 9, FILTER ( Fact_SalesPipeline, NOT ISBLANK ( Fact_SalesPipeline[close_date] ) ), Fact_SalesPipeline[close_date], DESC, Fact_SalesPipeline[close_value], DESC ),
+			        VAR _IsWon = ( Fact_SalesPipeline[deal_stage] = "Won" )
+			        RETURN
+			            "<div class='feed-item'><div class='feed-dot " & IF ( _IsWon, "dot-green", "dot-red" ) &
+			            "'></div><div class='feed-body'><div class='feed-line'><span class='cell-strong'>" & COALESCE ( Fact_SalesPipeline[account], "Unassigned Account" ) &
+			            "</span> · " & Fact_SalesPipeline[product] &
+			            "</div><div class='feed-sub'>" & Fact_SalesPipeline[sales_agent] & " · " &
+			            IF ( _IsWon, FORMAT ( Fact_SalesPipeline[close_value], "$#,0" ), "Closed Lost" ) &
+			            " · " & FORMAT ( Fact_SalesPipeline[close_date], "MMM dd" ) & "</div></div></div>",
+			        "",
+			        Fact_SalesPipeline[close_date], DESC,
+			        Fact_SalesPipeline[close_value], DESC
+			    )
+			
+			RETURN
+			"<style>
+			*{box-sizing:border-box;margin:0;padding:0}
+			html,body{width:3840px;height:2160px;min-width:100vw;min-height:100vh;overflow:hidden;background:#0B0D10;color:#F3F4F6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:23px;line-height:1.4;-webkit-font-smoothing:antialiased}
+			.shell{position:fixed;inset:0;width:3840px;height:2160px;display:flex;background:#0B0D10}
+			#nav-toggle{display:none}
+			.sidebar{width:380px;height:2160px;flex-shrink:0;background:#111318;border-right:1px solid #232730;display:flex;flex-direction:column;justify-content:space-between;padding:36px 24px;transition:width 160ms ease-out}
+			#nav-toggle:checked~.shell .sidebar{width:112px;padding:36px 18px}
+			#nav-toggle:checked~.shell .nav-text,#nav-toggle:checked~.shell .ws-meta,#nav-toggle:checked~.shell .nav-group-lbl{display:none}
+			#nav-toggle:checked~.shell .ws-switcher{justify-content:center;padding:16px}
+			#nav-toggle:checked~.shell .nav-item{justify-content:center;padding:18px}
+			.ws-switcher{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-radius:12px;background:#171A21;border:1px solid #232730;margin-bottom:40px}
+			.ws-left{display:flex;align-items:center;gap:16px}
+			.ws-name{font-size:26px;font-weight:600;color:#F3F4F6;letter-spacing:-0.01em}
+			.ws-plan{font-size:18px;color:#8B92A0}
+			.nav-group-lbl{font-size:17px;font-weight:600;color:#646B78;padding:0 16px;margin-bottom:14px;letter-spacing:0.02em}
+			.nav-list{display:flex;flex-direction:column;gap:10px}
+			.nav-item{display:flex;align-items:center;gap:18px;padding:18px;border-radius:10px;color:#8B92A0;font-size:22px;font-weight:500;border:1px solid transparent;white-space:nowrap}
+			.nav-item:hover{background:#171A21;color:#F3F4F6}
+			.nav-item.active{background:#171A21;border-color:#2A303C;color:#F3F4F6}
+			.nav-item.active svg{stroke:#3B82F6}
+			.collapse-btn{display:flex;align-items:center;gap:16px;padding:18px;border-radius:10px;cursor:pointer;color:#8B92A0;font-size:20px;border:1px solid #232730;background:#0B0D10}
+			.collapse-btn:hover{background:#171A21;color:#F3F4F6}
+			.main-area{flex:1;height:2160px;display:flex;flex-direction:column;min-width:0}
+			.topbar{height:108px;flex-shrink:0;padding:0 52px;border-bottom:1px solid #232730;background:#0B0D10;display:flex;align-items:center;justify-content:space-between}
+			.breadcrumb{display:flex;align-items:center;gap:14px;font-size:22px;color:#8B92A0}
+			.breadcrumb strong{color:#F3F4F6;font-weight:600}
+			.top-controls{display:flex;align-items:center;gap:24px}
+			.search-box{width:640px;height:56px;padding:0 22px;border-radius:10px;background:#111318;border:1px solid #232730;display:flex;align-items:center;justify-content:space-between;color:#646B78;font-size:20px}
+			.search-left{display:flex;align-items:center;gap:14px}
+			.kbd{padding:4px 12px;border-radius:6px;font-size:16px;font-weight:600;background:#171A21;border:1px solid #2A303C;color:#8B92A0}
+			.icon-btn{width:56px;height:56px;border-radius:10px;background:#111318;border:1px solid #232730;display:flex;align-items:center;justify-content:center;position:relative}
+			.notif-dot{position:absolute;top:14px;right:15px;width:9px;height:9px;border-radius:50%;background:#3B82F6}
+			.avatar-cluster{display:flex;align-items:center}
+			.av{width:50px;height:50px;border-radius:50%;background:#171A21;border:2px solid #0B0D10;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:600;color:#CBD5E1;margin-left:-10px}
+			.av:first-child{margin-left:0}
+			.av.user{background:#3B82F6;color:#FFFFFF}
+			.body-split{height:2052px;display:flex}
+			.work-canvas{flex:1;height:2052px;padding:40px 52px;display:flex;flex-direction:column;gap:30px;min-width:0}
+			.welcome-band{height:112px;flex-shrink:0;display:flex;align-items:flex-end;justify-content:space-between;padding-bottom:24px;border-bottom:1px solid #232730}
+			.welcome-title{font-size:44px;font-weight:600;letter-spacing:-0.02em;color:#F3F4F6}
+			.welcome-sub{font-size:22px;color:#8B92A0;margin-top:8px}
+			.welcome-sub strong{color:#F3F4F6;font-weight:600}
+			.welcome-right{display:flex;align-items:center;gap:22px}
+			.date-label{font-size:20px;color:#8B92A0}
+			.primary-btn{padding:15px 28px;border-radius:10px;background:#3B82F6;color:#FFFFFF;font-size:20px;font-weight:600;display:inline-flex;align-items:center;gap:10px}
+			.kpi-row{height:210px;flex-shrink:0;display:grid;grid-template-columns:repeat(4,1fr);gap:28px}
+			.kpi-cell{background:#111318;border:1px solid #232730;border-radius:12px;padding:28px 34px;display:flex;flex-direction:column;justify-content:space-between}
+			.kpi-cell:hover{background:#171A21;border-color:#2E3440}
+			.kpi-lbl{font-size:20px;color:#8B92A0;font-weight:500}
+			.kpi-main{display:flex;align-items:baseline;gap:16px}
+			.kpi-num{font-size:56px;font-weight:600;letter-spacing:-0.025em;color:#F3F4F6;font-variant-numeric:tabular-nums}
+			.kpi-delta{font-size:21px;font-weight:600;font-variant-numeric:tabular-nums}
+			.kpi-foot{font-size:18px;color:#646B78;font-variant-numeric:tabular-nums}
+			.delta-pos{color:#22C55E}
+			.delta-neg{color:#EF4444}
+			.delta-neu{color:#8B92A0}
+			.tables-grid{height:1590px;display:grid;grid-template-columns:1fr 1.15fr;grid-template-rows:781px 781px;gap:28px}
+			.card{height:781px;background:#111318;border:1px solid #232730;border-radius:12px;padding:28px 34px;display:flex;flex-direction:column;overflow:hidden}
+			.card:hover{border-color:#2E3440}
+			.card-hd{flex-shrink:0;display:flex;align-items:baseline;justify-content:space-between;margin-bottom:18px}
+			.card-title{font-size:26px;font-weight:600;color:#F3F4F6}
+			.card-sub{font-size:19px;color:#8B92A0}
+			table{width:100%;height:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+			th{text-align:left;font-size:18px;font-weight:600;color:#8B92A0;padding:13px 14px;border-bottom:1px solid #232730;background:#171A21}
+			th.num,td.num{text-align:right}
+			td{padding:14px;font-size:20px;color:#D1D5DB;border-bottom:1px solid #1C2028}
+			tr:last-child td{border-bottom:none}
+			tbody tr:hover td{background:#171A21}
+			tr.total-row td{border-top:1px solid #2A303C;background:#171A21;font-weight:600;color:#F3F4F6}
+			.cell-strong{color:#F3F4F6;font-weight:600}
+			.cell-muted{color:#8B92A0}
+			.mono-id{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:18px;color:#8B92A0}
+			.stg-tag{font-size:18px;font-weight:600}
+			.badge-won{color:#22C55E}
+			.badge-lost{color:#EF4444}
+			.bar-bg{width:220px;height:10px;background:#171A21;border-radius:5px;overflow:hidden;display:inline-block;vertical-align:middle}
+			.bar-fg{height:100%;background:#3B82F6;border-radius:5px}
+			.bar-fg.won{background:#22C55E}
+			.bar-fg.lost{background:#646B78}
+			.right-rail{width:540px;height:2052px;flex-shrink:0;background:#111318;border-left:1px solid #232730;padding:40px 34px;display:flex;flex-direction:column;justify-content:space-between;gap:32px}
+			.rail-title{font-size:24px;font-weight:600;color:#F3F4F6;margin-bottom:18px}
+			.alert-stack{display:flex;flex-direction:column;gap:16px}
+			.alert-card{padding:20px 22px;border-radius:10px;background:#171A21;border:1px solid #232730}
+			.alert-hd{display:flex;align-items:center;justify-content:space-between;font-size:20px;font-weight:600;color:#F3F4F6}
+			.alert-desc{font-size:18px;color:#8B92A0;margin-top:8px;line-height:1.45}
+			.feed-section{flex:1;display:flex;flex-direction:column;min-height:0}
+			.feed-list{flex:1;display:flex;flex-direction:column;justify-content:space-between}
+			.feed-item{display:flex;align-items:flex-start;gap:16px;padding-bottom:14px;border-bottom:1px solid #1C2028}
+			.feed-item:last-child{border-bottom:none;padding-bottom:0}
+			.feed-dot{width:10px;height:10px;border-radius:50%;margin-top:9px;flex-shrink:0}
+			.dot-green{background:#22C55E}
+			.dot-red{background:#EF4444}
+			.feed-line{font-size:20px;color:#D1D5DB}
+			.feed-sub{font-size:17px;color:#8B92A0;margin-top:4px;font-variant-numeric:tabular-nums}
+			</style>
+			<input type='checkbox' id='nav-toggle'/>
+			<div class='shell'>
+			  <aside class='sidebar'>
+			    <div>
+			      <div class='ws-switcher'>
+			        <div class='ws-left'>
+			          <svg width='32' height='32' viewBox='0 0 24 24' fill='none'><rect x='2' y='3' width='20' height='4' rx='1.5' fill='#3B82F6'/><rect x='5' y='10' width='14' height='4' rx='1.5' fill='#F3F4F6'/><rect x='9' y='17' width='6' height='4' rx='1.5' fill='#F3F4F6'/></svg>
+			          <div class='ws-meta'><div class='ws-name'>Tally</div><div class='ws-plan'>Commercial Revenue</div></div>
+			        </div>
+			        <svg class='ws-meta' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='#8B92A0' stroke-width='2'><polyline points='6 9 12 15 18 9'></polyline></svg>
+			      </div>
+			      <div class='nav-group-lbl'>Report Pages</div>
+			      <nav class='nav-list'>
+			        <div class='nav-item active'><svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><path d='M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'></path></svg><span class='nav-text'>Home</span></div>
+			        <div class='nav-item'><svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><polygon points='22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3'></polygon></svg><span class='nav-text'>Pipeline Command</span></div>
+			        <div class='nav-item'><svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><polyline points='22 12 18 12 15 21 9 3 6 12 2 12'></polyline></svg><span class='nav-text'>Sales Org Velocity</span></div>
+			        <div class='nav-item'><svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><path d='M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z'></path></svg><span class='nav-text'>Account &amp; SKU Intel</span></div>
+			      </nav>
+			    </div>
+			    <label for='nav-toggle' class='collapse-btn'><svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><rect x='3' y='3' width='18' height='18' rx='2'></rect><line x1='9' y1='3' x2='9' y2='21'></line></svg><span class='nav-text'>Collapse sidebar</span></label>
+			  </aside>
+			  <div class='main-area'>
+			    <header class='topbar'>
+			      <div class='breadcrumb'><span>Commercial Revenue</span><span>/</span><strong>Home</strong></div>
+			      <div class='top-controls'>
+			        <div class='search-box'><div class='search-left'><svg width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='#8B92A0' stroke-width='2'><circle cx='11' cy='11' r='8'></circle><line x1='21' y1='21' x2='16.65' y2='16.65'></line></svg><span>Search opportunities, accounts, or agents...</span></div><span class='kbd'>⌘K</span></div>
+			        <div class='icon-btn'><svg width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='#CBD5E1' stroke-width='2'><path d='M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9'></path><path d='M13.73 21a2 2 0 0 1-3.46 0'></path></svg><span class='notif-dot'></span></div>
+			        <div class='avatar-cluster'><div class='av'>HN</div><div class='av'>MM</div><div class='av'>WF</div><div class='av user'>SK</div></div>
+			      </div>
+			    </header>
+			    <div class='body-split'>
+			      <main class='work-canvas'>
+			        <section class='welcome-band'>
+			          <div>
+			            <h1 class='welcome-title'>Good morning, Sohila</h1>
+			            <p class='welcome-sub'><strong>" & _OpenDealsText & " open deals</strong> (" & _OpenValText & " list value) in pipeline — <strong>" & _EngDealsText & "</strong> actively engaging and <strong>" & _ProspDealsText & "</strong> awaiting outreach.</p>
+			          </div>
+			          <div class='welcome-right'>
+			            <span class='date-label'>" & _CoverageLabel & " · Active Period: " & _ActiveMonthLabel & "</span>
+			            <div class='primary-btn'>Open Pipeline Command →</div>
+			          </div>
+			        </section>
+			        <section class='kpi-row'>
+			          <div class='kpi-cell'><div class='kpi-lbl'>Closed Won Revenue</div><div class='kpi-main'><span class='kpi-num'>" & _RevText & "</span><span class='kpi-delta " & _MoMClass & "'>" & _MoMText & " MoM</span></div><div class='kpi-foot'>" & _WonText & " won deals · " & _PriceRealText & " list realization</div></div>
+			          <div class='kpi-cell'><div class='kpi-lbl'>Open Pipeline Value</div><div class='kpi-main'><span class='kpi-num'>" & _OpenValText & "</span><span class='kpi-delta delta-neu'>" & _OpenDealsText & " deals</span></div><div class='kpi-foot'>Valued at Dim_Products list price</div></div>
+			          <div class='kpi-cell'><div class='kpi-lbl'>Closed Win Rate</div><div class='kpi-main'><span class='kpi-num'>" & _WinRateText & "</span><span class='kpi-delta delta-pos'>" & _WonText & " / " & _ClosedText & "</span></div><div class='kpi-foot'>" & _LostText & " closed lost opportunities</div></div>
+			          <div class='kpi-cell'><div class='kpi-lbl'>Avg Won Deal Size</div><div class='kpi-main'><span class='kpi-num'>" & _AvgDealText & "</span><span class='kpi-delta delta-neu'>" & _AvgCycleText & " cycle</span></div><div class='kpi-foot'>Mean days from engage_date to close_date</div></div>
+			        </section>
+			        <section class='tables-grid'>
+			          <div class='card'>
+			            <div class='card-hd'><span class='card-title'>Pipeline by Stage</span><span class='card-sub'>" & _AllDealsText & " total opportunities</span></div>
+			            <table>
+			              <thead><tr><th>Stage</th><th class='num'>Deals</th><th class='num'>Share</th><th>Distribution</th><th class='num'>Value (USD)</th></tr></thead>
+			              <tbody>
+			                <tr><td class='cell-strong'>Prospecting</td><td class='num'>" & _ProspDealsText & "</td><td class='num'>" & _ProspPct & "%</td><td><div class='bar-bg'><div class='bar-fg' style='width:" & _ProspPct & "%;'></div></div></td><td class='num'>" & FORMAT ( _ProspVal, "$#,0" ) & "</td></tr>
+			                <tr><td class='cell-strong'>Engaging</td><td class='num'>" & _EngDealsText & "</td><td class='num'>" & _EngPct & "%</td><td><div class='bar-bg'><div class='bar-fg' style='width:" & _EngPct & "%;'></div></div></td><td class='num'>" & FORMAT ( _EngVal, "$#,0" ) & "</td></tr>
+			                <tr><td class='cell-strong'>Won</td><td class='num'>" & _WonText & "</td><td class='num'>" & _WonPct & "%</td><td><div class='bar-bg'><div class='bar-fg won' style='width:" & _WonPct & "%;'></div></div></td><td class='num'>" & _RevText & "</td></tr>
+			                <tr><td class='cell-strong'>Lost</td><td class='num'>" & _LostText & "</td><td class='num'>" & _LostPct & "%</td><td><div class='bar-bg'><div class='bar-fg lost' style='width:" & _LostPct & "%;'></div></div></td><td class='num cell-muted'>$0 (" & FORMAT ( DIVIDE ( _LostListVal, 1000000 ), "$0.00" ) & "M list)</td></tr>
+			                <tr class='total-row'><td>Total Active + Won</td><td class='num'>" & _AllDealsText & "</td><td class='num'>100.0%</td><td><span class='cell-muted'>4 stages tracked</span></td><td class='num'>" & _TotalTrackedText & "</td></tr>
+			              </tbody>
+			            </table>
+			          </div>
+			          <div class='card'>
+			            <div class='card-hd'><span class='card-title'>Deals Closing in " & _ActiveMonthLabel & "</span><span class='card-sub'>Actual close_date (top 9 by value)</span></div>
+			            <table><thead><tr><th>ID</th><th>Account</th><th>Product</th><th>Agent</th><th>Stage</th><th class='num'>Close Value</th></tr></thead><tbody>" & _ClosingRows & "</tbody></table>
+			          </div>
+			          <div class='card'>
+			            <div class='card-hd'><span class='card-title'>Accounts Needing Attention</span><span class='card-sub'>Open pipeline active · lowest win rate</span></div>
+			            <table><thead><tr><th>Account</th><th>Sector</th><th>Structure</th><th class='num'>Open</th><th class='num'>Open Value</th><th class='num'>Win Rate</th></tr></thead><tbody>" & _AttentionRows & "</tbody></table>
+			          </div>
+			          <div class='card'>
+			            <div class='card-hd'><span class='card-title'>Top Agents by Win Rate</span><span class='card-sub'>Min. 20 closed deals</span></div>
+			            <table><thead><tr><th>Sales Agent</th><th>Manager</th><th>Region</th><th class='num'>Won / Closed</th><th class='num'>Win Rate</th><th class='num'>Revenue</th></tr></thead><tbody>" & _AgentRows & "</tbody></table>
+			          </div>
+			        </section>
+			      </main>
+			      <aside class='right-rail'>
+			        <div>
+			          <div class='rail-title'>Alerts</div>
+			          <div class='alert-stack'>
+			            <div class='alert-card'><div class='alert-hd'><span>List Price Discount Variance</span><span class='delta-neg'>" & _PriceVarText & "</span></div><div class='alert-desc'>Closed revenue realizes " & _PriceRealText & " of Dim_Products list price across won deals.</div></div>
+			            <div class='alert-card'><div class='alert-hd'><span>Unassigned Account Records</span><span class='cell-muted'>" & _UnassignedText & " rows</span></div><div class='alert-desc'>Opportunities in Fact_SalesPipeline with null account keys excluded from account triage.</div></div>
+			            <div class='alert-card'><div class='alert-hd'><span>Unengaged Prospect Queue</span><span class='cell-muted'>" & _ProspDealsText & " deals</span></div><div class='alert-desc'>Prospecting records still carrying null engage_date require initial agent outreach.</div></div>
+			          </div>
+			        </div>
+			        <div class='feed-section'><div class='rail-title'>Recent Closed Activity</div><div class='feed-list'>" & _ActivityFeed & "</div></div>
+			      </aside>
+			    </div>
+			  </div>
+			</div>"
+		displayFolder: 00_HTML Visuals
+		lineageTag: b1352c8e-6c92-4fec-bffa-ca8da2811a07
+
+		formatStringDefinition = ""
+
+	measure 'Prospecting Deals' =
+			
+			CALCULATE ( COUNTROWS ( Fact_SalesPipeline ), Fact_SalesPipeline[deal_stage] = "Prospecting" )
+		formatString: 0
+		displayFolder: 01_Revenue & Pipeline
+		lineageTag: 60e321c9-133b-4f76-91ad-f2c63ba11d27
+
+	measure 'Engaging Deals' =
+			
+			CALCULATE ( COUNTROWS ( Fact_SalesPipeline ), Fact_SalesPipeline[deal_stage] = "Engaging" )
+		formatString: 0
+		displayFolder: 01_Revenue & Pipeline
+		lineageTag: abfbc01c-a0a2-4a9f-a8d7-15e62750c3a3
+
+	measure 'Engaging Pipeline Value' =
+			
+			CALCULATE ( [Open Pipeline Value], Fact_SalesPipeline[deal_stage] = "Engaging" )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 01_Revenue & Pipeline
+		lineageTag: 7c23eb3d-607d-45ca-afa8-a3a9e2737b42
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Prospecting Pipeline Value' =
+			
+			CALCULATE ( [Open Pipeline Value], Fact_SalesPipeline[deal_stage] = "Prospecting" )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 01_Revenue & Pipeline
+		lineageTag: 471ddc23-6296-46be-abd6-431bd66dc613
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Weighted Pipeline Forecast' =
+			
+			[Open Pipeline Value] * [Win Rate %]
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 01_Revenue & Pipeline
+		lineageTag: 45cd385d-b7e3-425e-9959-bdb0483871f7
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Pipeline Coverage Ratio' =
+			
+			DIVIDE ( [Open Pipeline Value], [Total Revenue] )
+		formatString: 0.00
+		displayFolder: 01_Revenue & Pipeline
+		lineageTag: 43b419e4-4b7e-4026-ac51-059d68a49e14
+
+	measure 'Stalled Engaging Deals (>90d)' =
+			
+			VAR _Anchor = COALESCE ( CALCULATE ( MAX ( Fact_SalesPipeline[close_date] ), REMOVEFILTERS ( Dim_Date ) ), DATE ( 2017, 12, 31 ) )
+			RETURN
+			    CALCULATE (
+			        COUNTROWS ( Fact_SalesPipeline ),
+			        Fact_SalesPipeline[deal_stage] = "Engaging",
+			        NOT ISBLANK ( Fact_SalesPipeline[engage_date] ),
+			        DATEDIFF ( Fact_SalesPipeline[engage_date], _Anchor, DAY ) > 90,
+			        REMOVEFILTERS ( Dim_Date )
+			    )
+		formatString: 0
+		displayFolder: 02_Conversion & Velocity
+		lineageTag: f1f82e55-92c1-45d9-8676-0e63fea95488
+
+	measure 'Stalled Engaging Value (>90d)' =
+			
+			VAR _Anchor = COALESCE ( CALCULATE ( MAX ( Fact_SalesPipeline[close_date] ), REMOVEFILTERS ( Dim_Date ) ), DATE ( 2017, 12, 31 ) )
+			RETURN
+			    CALCULATE (
+			        SUMX (
+			            FILTER (
+			                Fact_SalesPipeline,
+			                Fact_SalesPipeline[deal_stage] = "Engaging"
+			                    && NOT ISBLANK ( Fact_SalesPipeline[engage_date] )
+			                    && DATEDIFF ( Fact_SalesPipeline[engage_date], _Anchor, DAY ) > 90
+			            ),
+			            RELATED ( Dim_Products[sales_price] )
+			        ),
+			        REMOVEFILTERS ( Dim_Date )
+			    )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 02_Conversion & Velocity
+		lineageTag: 4180bf41-3bf0-49dd-ab0f-8d061e9fe77c
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Pipeline List Value' =
+			
+			SUMX ( Fact_SalesPipeline, RELATED ( Dim_Products[sales_price] ) )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: 01_Revenue & Pipeline
+		lineageTag: 43c91475-06c3-4187-ab27-67443e4f6090
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Stage Share %' =
+			
+			DIVIDE (
+			    COUNTROWS ( Fact_SalesPipeline ),
+			    CALCULATE ( COUNTROWS ( Fact_SalesPipeline ), ALLSELECTED ( Fact_SalesPipeline[deal_stage] ) )
+			)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 01_Revenue & Pipeline
+		lineageTag: 8e4d566c-0dc3-462c-9346-0460099c289b
+
+	measure 'Unassigned Open Deals' =
+			
+			CALCULATE (
+			    COUNTROWS ( Fact_SalesPipeline ),
+			    Fact_SalesPipeline[deal_stage] IN { "Prospecting", "Engaging" },
+			    ISBLANK ( Fact_SalesPipeline[account] ),
+			    REMOVEFILTERS ( Dim_Date )
+			)
+		formatString: 0
+		displayFolder: 02_Conversion & Velocity
+		lineageTag: bc7bb329-6920-450c-a641-028362c2d647
+
+	measure 'Deal Age (Days)' =
+			
+			VAR _Anchor = COALESCE ( CALCULATE ( MAX ( Fact_SalesPipeline[close_date] ), REMOVEFILTERS ( Dim_Date ) ), DATE ( 2017, 12, 31 ) )
+			VAR _Eng    = SELECTEDVALUE ( Fact_SalesPipeline[engage_date] )
+			VAR _Cls    = SELECTEDVALUE ( Fact_SalesPipeline[close_date] )
+			RETURN
+			    IF ( ISBLANK ( _Eng ), BLANK (), DATEDIFF ( _Eng, COALESCE ( _Cls, _Anchor ), DAY ) )
+		formatString: 0
+		displayFolder: 02_Conversion & Velocity
+		lineageTag: 011123fa-0c08-4395-9ae6-4a54557244ce
+
+	measure Stage_Distribution_SVG =
+			
+			VAR _Stg   = SELECTEDVALUE ( Fact_SalesPipeline[deal_stage] )
+			VAR _Share = [Stage Share %]
+			VAR _Color =
+			    SWITCH (
+			        _Stg,
+			        "Won", "#22C55E",
+			        "Engaging", "#3B82F6",
+			        "Prospecting", "#38BDF8",
+			        "#646B78"
+			    )
+			RETURN
+			    IF ( ISBLANK ( _Stg ), BLANK (), daxlib.svg.bar ( _Share, _Color, 180 ) )
+		displayFolder: 00_HTML Visuals
+		lineageTag: d4f4193a-7364-4413-80d8-467dd2a65ab2
+		dataCategory: ImageUrl
+
+	measure Deal_SLA_Badge_SVG =
+			
+			VAR _Stg = SELECTEDVALUE ( Fact_SalesPipeline[deal_stage] )
+			VAR _Age = [Deal Age (Days)]
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( _Stg ), BLANK (),
+			        _Stg = "Prospecting", daxlib.svg.pill ( "UNENGAGED", "#1E293B", "#38BDF8", 114 ),
+			        _Age > 180, daxlib.svg.pill ( _Age & "d · CRIT", "#2A1519", "#EF4444", 114 ),
+			        _Age > 90, daxlib.svg.pill ( _Age & "d · RISK", "#2B2112", "#F59E0B", 114 ),
+			        daxlib.svg.pill ( _Age & "d · ACTIVE", "#0F291E", "#22C55E", 114 )
+			    )
+		displayFolder: 00_HTML Visuals
+		lineageTag: 131128f3-6791-45ad-af84-1828d5fc00a9
+		dataCategory: ImageUrl
+
+	measure Active_Filter_Count_Pipeline =
+			
+			INT ( ISFILTERED ( Dim_Date[Year-Month] ) )
+			    + INT ( ISFILTERED ( Dim_SalesTeams[regional_office] ) )
+			    + INT ( ISFILTERED ( Dim_SalesTeams[manager] ) )
+			    + INT ( ISFILTERED ( Fact_SalesPipeline[deal_stage] ) )
+			    + INT ( ISFILTERED ( Dim_Products[series] ) )
+			    + INT ( ISFILTERED ( Dim_Accounts[sector] ) )
+		formatString: 0
+		displayFolder: 00_HTML Visuals
+		lineageTag: a71eea3f-0994-4403-9fff-75c81977bc88
+
+	measure Sidebar_Pipeline_HTML =
+			
+			"<style>
+			*{box-sizing:border-box;margin:0;padding:0}
+			html,body{width:380px;height:2160px;overflow:hidden;background:#111318;color:#F3F4F6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+			.sidebar{width:380px;height:2160px;background:#111318;border-right:1px solid #232730;display:flex;flex-direction:column;justify-content:space-between;padding:36px 24px}
+			.ws-switcher{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-radius:12px;background:#171A21;border:1px solid #232730;margin-bottom:40px}
+			.ws-left{display:flex;align-items:center;gap:16px}
+			.ws-name{font-size:26px;font-weight:600;color:#F3F4F6;letter-spacing:-0.01em}
+			.ws-plan{font-size:18px;color:#8B92A0}
+			.nav-group-lbl{font-size:17px;font-weight:600;color:#646B78;padding:0 16px;margin-bottom:14px;letter-spacing:0.02em}
+			.nav-list{display:flex;flex-direction:column;gap:10px}
+			.nav-item{display:flex;align-items:center;gap:18px;padding:18px;border-radius:10px;color:#8B92A0;font-size:22px;font-weight:500;border:1px solid transparent}
+			.nav-item.active{background:#171A21;border-color:#2A303C;color:#F3F4F6}
+			.nav-item.active svg{stroke:#3B82F6}
+			.rail-note{padding:18px;border-radius:10px;background:#0B0D10;border:1px solid #232730;font-size:17px;color:#8B92A0;line-height:1.45}
+			.rail-note strong{color:#F3F4F6;display:block;margin-bottom:4px;font-size:18px}
+			</style>
+			<aside class='sidebar'>
+			  <div>
+			    <div class='ws-switcher'>
+			      <div class='ws-left'>
+			        <svg width='32' height='32' viewBox='0 0 24 24' fill='none'><rect x='2' y='3' width='20' height='4' rx='1.5' fill='#3B82F6'/><rect x='5' y='10' width='14' height='4' rx='1.5' fill='#F3F4F6'/><rect x='9' y='17' width='6' height='4' rx='1.5' fill='#F3F4F6'/></svg>
+			        <div><div class='ws-name'>Tally</div><div class='ws-plan'>Commercial Revenue</div></div>
+			      </div>
+			      <svg width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='#8B92A0' stroke-width='2'><polyline points='6 9 12 15 18 9'></polyline></svg>
+			    </div>
+			    <div class='nav-group-lbl'>Report Pages</div>
+			    <nav class='nav-list'>
+			      <div class='nav-item'><svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><path d='M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'></path></svg><span>Home</span></div>
+			      <div class='nav-item active'><svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><polygon points='22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3'></polygon></svg><span>Pipeline Command</span></div>
+			      <div class='nav-item'><svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><polyline points='22 12 18 12 15 21 9 3 6 12 2 12'></polyline></svg><span>Sales Org Velocity</span></div>
+			      <div class='nav-item'><svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><path d='M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z'></path></svg><span>Account &amp; SKU Intel</span></div>
+			    </nav>
+			  </div>
+			  <div class='rail-note'><strong>CRM Interactive Mode</strong>Click any stage row, month bar, or deal to cross-filter. Right-click any opportunity to Drill Through.</div>
+			</aside>"
+		displayFolder: 00_HTML Visuals
+		lineageTag: dbb6ed8b-1fdb-4fb5-bf26-e666786a305d
+
+	measure Header_Pipeline_HTML =
+			
+			VAR _FilterCnt   = [Active_Filter_Count_Pipeline]
+			VAR _BadgeHtml   = IF ( _FilterCnt > 0, "<span class='f-badge'>" & _FilterCnt & "</span>", "" )
+			VAR _BtnClass    = IF ( _FilterCnt > 0, "filter-btn active", "filter-btn" )
+			RETURN
+			"<style>
+			*{box-sizing:border-box;margin:0;padding:0}
+			html,body{width:3460px;height:224px;overflow:hidden;background:#0B0D10;color:#F3F4F6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+			.hdr-wrap{width:3460px;height:224px;display:flex;flex-direction:column;background:#0B0D10}
+			.topbar{height:108px;padding:0 52px;border-bottom:1px solid #232730;display:flex;align-items:center;justify-content:space-between}
+			.breadcrumb{display:flex;align-items:center;gap:14px;font-size:22px;color:#8B92A0}
+			.breadcrumb strong{color:#F3F4F6;font-weight:600}
+			.status-pill{display:flex;align-items:center;gap:10px;padding:8px 18px;border-radius:8px;background:#111318;border:1px solid #232730;font-size:18px;color:#8B92A0}
+			.dot{width:9px;height:9px;border-radius:50%;background:#22C55E}
+			.title-band{height:116px;padding:0 52px;display:flex;align-items:center;justify-content:space-between}
+			.page-title{font-size:40px;font-weight:600;letter-spacing:-0.02em;color:#F3F4F6}
+			.page-sub{font-size:20px;color:#8B92A0;margin-top:4px}
+			.filter-btn{width:216px;height:56px;border-radius:10px;background:#111318;border:1px solid #2A303C;display:flex;align-items:center;justify-content:center;gap:12px;font-size:20px;font-weight:600;color:#F3F4F6}
+			.filter-btn.active{border-color:#3B82F6;background:#172033}
+			.f-badge{padding:2px 10px;border-radius:999px;background:#3B82F6;color:#FFFFFF;font-size:16px;font-weight:700}
+			</style>
+			<div class='hdr-wrap'>
+			  <header class='topbar'>
+			    <div class='breadcrumb'><span>Commercial Revenue</span><span>/</span><strong>Pipeline Command</strong></div>
+			    <div class='status-pill'><span class='dot'></span><span>8,800 Opportunities · Anchor: Dec 31, 2017</span></div>
+			  </header>
+			  <div class='title-band'>
+			    <div>
+			      <h1 class='page-title'>Pipeline Command &amp; Deal Triage</h1>
+			      <p class='page-sub'>Quarter-end closing cadence, stalled engaging backlog (&gt;90d), and unassigned account hygiene</p>
+			    </div>
+			    <div class='" & _BtnClass & "'>
+			      <svg width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='#3B82F6' stroke-width='2.2'><line x1='4' y1='6' x2='20' y2='6'></line><line x1='7' y1='12' x2='17' y2='12'></line><line x1='10' y1='18' x2='14' y2='18'></line></svg>
+			      <span>Filters</span>" & _BadgeHtml & "
+			    </div>
+			  </div>
+			</div>"
+		displayFolder: 00_HTML Visuals
+		lineageTag: 42d14edd-ab67-4b28-bca5-6430cb9dc416
+
+	measure Filter_Drawer_Pipeline_HTML =
+			
+			VAR _Cnt = [Active_Filter_Count_Pipeline]
+			VAR _StatusText =
+			    IF (
+			        _Cnt = 0,
+			        "No active filters · Showing all 8,800 deals",
+			        _Cnt & IF ( _Cnt = 1, " filter active", " filters active" ) & " · Live canvas sync"
+			    )
+			RETURN
+			"<style>
+			*{box-sizing:border-box;margin:0;padding:0}
+			html,body{width:548px;height:1896px;overflow:hidden;background:transparent;color:#F3F4F6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+			.drawer{width:548px;height:1896px;background:#13161D;border:1px solid #2A303C;border-radius:14px;display:flex;flex-direction:column;justify-content:space-between}
+			.d-header{height:104px;padding:24px 28px;border-bottom:1px solid #232730;display:flex;align-items:center;justify-content:space-between}
+			.d-title{font-size:24px;font-weight:600;color:#F3F4F6;letter-spacing:-0.01em}
+			.d-sub{font-size:16px;color:#8B92A0;margin-top:3px}
+			.d-close{width:52px;height:48px;border-radius:10px;background:#1A1E27;border:1px solid #2A303C;display:flex;align-items:center;justify-content:center;color:#D1D5DB;font-size:20px;font-weight:600}
+			.d-body{flex:1;padding:20px 28px;display:flex;flex-direction:column;justify-content:flex-end}
+			.d-hint{padding:16px 18px;border-radius:10px;background:#0B0D10;border:1px solid #232730;font-size:16px;color:#8B92A0;line-height:1.45}
+			.d-hint strong{color:#D1D5DB;display:block;margin-bottom:4px;font-size:17px}
+			.d-footer{height:108px;padding:20px 28px;border-top:1px solid #232730;background:#111318;border-bottom-left-radius:14px;border-bottom-right-radius:14px;display:flex;align-items:center;justify-content:center}
+			.d-reset{width:492px;height:64px;border-radius:10px;background:#1A1E27;border:1px solid #2A303C;display:flex;align-items:center;justify-content:center;gap:10px;font-size:19px;font-weight:600;color:#F3F4F6}
+			</style>
+			<div class='drawer'>
+			  <div>
+			    <div class='d-header'>
+			      <div>
+			        <div class='d-title'>Pipeline Filters</div>
+			        <div class='d-sub'>" & _StatusText & "</div>
+			      </div>
+			      <div class='d-close'>✕</div>
+			    </div>
+			  </div>
+			  <div class='d-body'>
+			    <div class='d-hint'>
+			      <strong>Filter Scope: Pipeline Command</strong>
+			      Closing Period filters closed outcomes (Mar–Dec 2017) while Open Pipeline cards remain anchored to active backlog.
+			    </div>
+			  </div>
+			  <div class='d-footer'>
+			    <div class='d-reset'>
+			      <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='#8B92A0' stroke-width='2.2'><polyline points='1 4 1 10 7 10'></polyline><path d='M3.51 15a9 9 0 1 0 2.13-9.36L1 10'></path></svg>
+			      <span>Reset All Filters</span>
+			    </div>
+			  </div>
+			</div>"
+		displayFolder: 00_HTML Visuals
+		lineageTag: 50d609d3-8e4a-4177-8ea4-8c34a12ca441
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				  Source = Table.FromRows(Json.Document(Binary.Decompress(Binary.FromText("i44FAA==", BinaryEncoding.Base64), Compression.Deflate)), let _t = ((type nullable text) meta [Serialized.Text = true]) in type table [Column1 = _t]),
+				    #"Removed Columns" = Table.RemoveColumns(Source,{"Column1"})
+				in
+				  #"Removed Columns"
+
+	annotation PBI_ResultType = Table
+

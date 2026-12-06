@@ -1,0 +1,21 @@
+relationship AutoDetected_b2244653-27eb-4355-843e-f1c0e25c7005
+	fromColumn: Fact_SalesPipeline.account
+	toColumn: Dim_Accounts.account
+
+relationship AutoDetected_61e56bcd-5f5e-4ed8-98e6-3fd20c5897dc
+	fromColumn: Fact_SalesPipeline.product
+	toColumn: Dim_Products.product
+
+relationship AutoDetected_9580a55f-26f5-46bf-b8f2-6a4877e892d1
+	fromColumn: Fact_SalesPipeline.sales_agent
+	toColumn: Dim_SalesTeams.sales_agent
+
+relationship e134f3c7-be85-5e6f-65b5-d7340de7ad47
+	fromColumn: Fact_SalesPipeline.close_date
+	toColumn: Dim_Date.Date
+
+relationship 02c98e66-43b2-078f-e161-082e08275bc4
+	isActive: false
+	fromColumn: Fact_SalesPipeline.engage_date
+	toColumn: Dim_Date.Date
+

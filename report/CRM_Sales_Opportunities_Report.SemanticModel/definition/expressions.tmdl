@@ -1,0 +1,9 @@
+expression pAccessPath =
+		let
+		    Source = "D:\courses\Data Analysis 26-27\Projects\CRM_Sales_Opportunities\database\CRM_Sales_Pipeline.accdb" meta [IsParameterQuery = true, IsParameterQueryRequired = false, Type = type text]
+		in
+		    Source
+	lineageTag: dbb99404-6d7b-4079-aa03-e2ee663d24d3
+
+	annotation PBI_ResultType = Text
+

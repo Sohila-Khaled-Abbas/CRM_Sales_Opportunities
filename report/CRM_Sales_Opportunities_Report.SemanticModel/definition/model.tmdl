@@ -1,0 +1,33 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-AE
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+queryGroup 01_Dimensions
+
+	annotation PBI_QueryGroupOrder = 0
+
+queryGroup 02_Facts
+
+	annotation PBI_QueryGroupOrder = 1
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_ProTooling = ["DevMode","TMDLView_Desktop"]
+
+annotation PBI_QueryOrder = ["pAccessPath","Dim_Accounts","Dim_Products","Dim_SalesTeams","Dim_Date","Fact_SalesPipeline","_Measures","Data_Dictionary"]
+
+ref table Dim_Accounts
+ref table Dim_Products
+ref table Dim_SalesTeams
+ref table Dim_Date
+ref table Fact_SalesPipeline
+ref table _Measures
+ref table Data_Dictionary
+
+ref cultureInfo en-US
+

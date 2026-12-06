@@ -1,0 +1,125 @@
+table Fact_SalesPipeline
+	lineageTag: b86e7dad-a521-41f7-8ce5-703e49ef47a2
+
+	column opportunity_id
+		dataType: string
+		lineageTag: 87e85aca-f950-4ba5-a59d-a21399dbc03c
+		summarizeBy: none
+		sourceColumn: opportunity_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column sales_agent
+		dataType: string
+		isHidden
+		lineageTag: 11817586-ad17-4ce1-8544-ac0f1ba47dcf
+		summarizeBy: none
+		sourceColumn: sales_agent
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column product
+		dataType: string
+		isHidden
+		lineageTag: d8f28eb0-1190-470b-9ee9-b514baed8662
+		summarizeBy: none
+		sourceColumn: product
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column account
+		dataType: string
+		isHidden
+		lineageTag: 22e4a014-7a12-4f87-9255-b8ba0ed286ab
+		summarizeBy: none
+		sourceColumn: account
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column deal_stage
+		dataType: string
+		lineageTag: b0284e5a-3688-430a-8494-32e8be42675f
+		summarizeBy: none
+		sourceColumn: deal_stage
+
+		annotation SummarizationSetBy = Automatic
+
+	column engage_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 22cdb603-de78-49a1-97a1-cca357dc5a75
+		summarizeBy: none
+		sourceColumn: engage_date
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column close_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: ea0c7d4b-0b79-47fd-aece-34b9f1042df6
+		summarizeBy: none
+		sourceColumn: close_date
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column close_value
+		dataType: decimal
+		formatString: "AED"#,0.###############;-"AED"#,0.###############;"AED"#,0.###############
+		lineageTag: 0a45986f-32a4-46c4-b06f-0fe41e298582
+		summarizeBy: sum
+		sourceColumn: close_value
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-AE"}
+
+	partition Fact_SalesPipeline = m
+		mode: import
+		queryGroup: 02_Facts
+		source =
+				let
+				    Source = Access.Database(File.Contents(pAccessPath), [CreateNavigationProperties = false]),
+				    Nav_Pipeline = Source{[Schema = "", Item = "sales_pipeline"]}[Data],
+				    DropNavCols = Table.RemoveColumns(Nav_Pipeline, {"accounts", "products", "sales_teams"}, MissingField.Ignore),
+				    FixProductKey = Table.ReplaceValue(DropNavCols, "GTXPro", "GTX Pro", Replacer.ReplaceValue, {"product"}),
+				    FixAccountKey = Table.ReplaceValue(FixProductKey, "dambase", "Dambase", Replacer.ReplaceValue, {"account"}),
+				    StripTimestamps = Table.TransformColumns(
+				        FixAccountKey,
+				        {
+				            {"engage_date", each if _ = null then null else Date.From(_), type nullable date},
+				            {"close_date", each if _ = null then null else Date.From(_), type nullable date}
+				        }
+				    ),
+				    EnforceTypes = Table.TransformColumnTypes(
+				        StripTimestamps,
+				        {
+				            {"opportunity_id", type text},
+				            {"sales_agent", type text},
+				            {"product", type text},
+				            {"account", type text},
+				            {"deal_stage", type text},
+				            {"engage_date", type date},
+				            {"close_date", type date},
+				            {"close_value", Currency.Type}
+				        }
+				    ),
+				    SetPrimaryKey = Table.AddKey(EnforceTypes, {"opportunity_id"}, true)
+				in
+				    SetPrimaryKey
+
+	annotation PBI_ResultType = Table
+

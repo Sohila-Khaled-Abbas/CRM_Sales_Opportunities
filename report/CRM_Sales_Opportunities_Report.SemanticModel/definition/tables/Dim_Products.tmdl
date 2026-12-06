@@ -1,0 +1,59 @@
+table Dim_Products
+	lineageTag: 735aef70-1156-4709-a6d3-9c26ca31b661
+
+	column product
+		dataType: string
+		lineageTag: edf3c2f1-0b69-474b-9f42-8816afef99d9
+		summarizeBy: none
+		sourceColumn: product
+
+		annotation SummarizationSetBy = Automatic
+
+	column series
+		dataType: string
+		lineageTag: 24350dfa-1c40-4ba7-9cf9-bfb02f9e5e37
+		summarizeBy: none
+		sourceColumn: series
+
+		annotation SummarizationSetBy = Automatic
+
+	column sales_price
+		dataType: decimal
+		formatString: "AED"#,0.###############;-"AED"#,0.###############;"AED"#,0.###############
+		lineageTag: b6cc4eb6-28ad-4948-8ec1-7a51d71ae9ce
+		summarizeBy: none
+		sourceColumn: sales_price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-AE"}
+
+	partition Dim_Products = m
+		mode: import
+		queryGroup: 01_Dimensions
+		source =
+				let
+				    Source = Access.Database(File.Contents(pAccessPath), [CreateNavigationProperties = false]),
+				    Nav_Products = Source{[Schema = "", Item = "products"]}[Data],
+				    DropNavCols = Table.RemoveColumns(Nav_Products, {"sales_pipeline"}, MissingField.Ignore),
+				    CleanText = Table.TransformColumns(
+				        DropNavCols,
+				        {
+				            {"product", Text.Trim, type text},
+				            {"series", Text.Trim, type text}
+				        }
+				    ),
+				    EnforceTypes = Table.TransformColumnTypes(
+				        CleanText,
+				        {
+				            {"product", type text},
+				            {"series", type text},
+				            {"sales_price", Currency.Type}
+				        }
+				    ),
+				    SetPrimaryKey = Table.AddKey(EnforceTypes, {"product"}, true)
+				in
+				    SetPrimaryKey
+
+	annotation PBI_ResultType = Table
+

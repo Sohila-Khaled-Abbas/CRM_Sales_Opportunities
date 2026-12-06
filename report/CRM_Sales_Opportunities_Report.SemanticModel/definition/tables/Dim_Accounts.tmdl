@@ -1,0 +1,163 @@
+table Dim_Accounts
+	lineageTag: ba88060f-f779-4f68-9493-15e678d72ffd
+
+	column account
+		dataType: string
+		lineageTag: 428c5c99-ec83-49a0-ab7c-a38628af178f
+		summarizeBy: none
+		sourceColumn: account
+
+		annotation SummarizationSetBy = Automatic
+
+	column sector
+		dataType: string
+		lineageTag: 5aba33e8-655e-457e-9b95-19636839da3d
+		summarizeBy: none
+		sourceColumn: sector
+
+		annotation SummarizationSetBy = Automatic
+
+	column year_established
+		dataType: int64
+		formatString: 0
+		lineageTag: 8aaed64f-71cf-4cb0-b9a4-8470fcb3f0c1
+		summarizeBy: none
+		sourceColumn: year_established
+
+		annotation SummarizationSetBy = Automatic
+
+	column revenue
+		dataType: double
+		lineageTag: 2c4991d6-8e62-41e3-af75-3010c50de85e
+		summarizeBy: none
+		sourceColumn: revenue
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column employees
+		dataType: int64
+		formatString: 0
+		lineageTag: 4f09d212-ab21-41c3-8bc5-db3c9b7dcf02
+		summarizeBy: none
+		sourceColumn: employees
+
+		annotation SummarizationSetBy = Automatic
+
+	column office_location
+		dataType: string
+		lineageTag: cfaa82ce-a89c-40f2-ac31-fbf335afb30c
+		dataCategory: County
+		summarizeBy: none
+		sourceColumn: office_location
+
+		annotation SummarizationSetBy = Automatic
+
+	column subsidiary_of
+		dataType: string
+		lineageTag: 4731cbd7-a207-4e6d-b407-246375229de6
+		summarizeBy: none
+		sourceColumn: subsidiary_of
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Parent Account'
+		dataType: string
+		isHidden
+		lineageTag: 31a94a1b-6e0e-42e5-bfbc-5be376d04759
+		summarizeBy: none
+		sourceColumn: Parent Account
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Account Structure'
+		dataType: string
+		lineageTag: cc527564-0611-4b69-b22a-1151440315c4
+		summarizeBy: none
+		sourceColumn: Account Structure
+
+		annotation SummarizationSetBy = Automatic
+
+	hierarchy 'Account Hierarchy'
+		lineageTag: 86106bb8-11be-49c7-a347-48338e459c64
+
+		level 'Parent Account'
+			lineageTag: 453d7d90-ed51-4956-9d9e-5084987af490
+			column: 'Parent Account'
+
+		level account
+			lineageTag: 3396bc3d-3cf8-4294-bd52-c456937a7069
+			column: account
+
+	partition Dim_Accounts = m
+		mode: import
+		queryGroup: 01_Dimensions
+		source =
+				let
+				    Source = Access.Database(File.Contents(pAccessPath), [CreateNavigationProperties = false]),
+				    Nav_Accounts = Source{[Schema = "", Item = "accounts"]}[Data],
+				    DropNavCols = Table.RemoveColumns(Nav_Accounts, {"sales_pipeline"}, MissingField.Ignore),
+				    CleanText = Table.TransformColumns(
+				        DropNavCols,
+				        {
+				            {"account", Text.Trim, type text},
+				            {"sector", each Text.Proper(Text.Trim(_)), type text},
+				            {"office_location", Text.Trim, type text}
+				        }
+				    ),
+				    FixSectorTypo = Table.ReplaceValue(CleanText, "Technolgy", "Technology", Replacer.ReplaceText, {"sector"}),
+				    FixCountryTypo = Table.ReplaceValue(FixSectorTypo, "Philipines", "Philippines", Replacer.ReplaceText, {"office_location"}),
+				    FixAccountCase = Table.ReplaceValue(FixCountryTypo, "dambase", "Dambase", Replacer.ReplaceValue, {"account"}),
+				    EnforceTypes = Table.TransformColumnTypes(
+				        FixAccountCase,
+				        {
+				            {"account", type text},
+				            {"sector", type text},
+				            {"year_established", Int64.Type},
+				            {"revenue", type number},
+				            {"employees", Int64.Type},
+				            {"office_location", type text},
+				            {"subsidiary_of", type text}
+				        }
+				    ),
+				
+				    // Dynamically identify the 7 parent organizations before replacing nulls
+				    ParentList = List.Buffer(List.Distinct(List.RemoveNulls(EnforceTypes[subsidiary_of]))),
+				
+				    // Top-level rollup key (zero nulls)
+				    AddParentAccount = Table.AddColumn(
+				        EnforceTypes,
+				        "Parent Account",
+				        each if [subsidiary_of] <> null then [subsidiary_of] else [account],
+				        type text
+				    ),
+				
+				    // Classify every account into Parent Company (7), Subsidiary (15), or Standalone (63)
+				    AddAccountStructure = Table.AddColumn(
+				        AddParentAccount,
+				        "Account Structure",
+				        each
+				            if [subsidiary_of] <> null then "Subsidiary"
+				            else if List.Contains(ParentList, [account]) then "Parent Company"
+				            else "Standalone",
+				        type text
+				    ),
+				
+				    // Eliminate nulls in subsidiary_of so visuals/slicers never display (Blank)
+				    ReplaceNullParent = Table.ReplaceValue(
+				        AddAccountStructure,
+				        null,
+				        "Independent",
+				        Replacer.ReplaceValue,
+				        {"subsidiary_of"}
+				    ),
+				
+				    SetPrimaryKey = Table.AddKey(ReplaceNullParent, {"account"}, true)
+				in
+				    SetPrimaryKey
+
+	annotation PBI_ResultType = Table
+

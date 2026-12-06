@@ -1,0 +1,38 @@
+table Data_Dictionary
+	lineageTag: ec531d3a-08ab-45ff-84b2-5dd2d8d95e29
+
+	column Table
+		dataType: string
+		lineageTag: 1d55ff78-dc10-4a4a-a72c-b5c448f92999
+		summarizeBy: none
+		sourceColumn: Table
+
+		annotation SummarizationSetBy = Automatic
+
+	column Field
+		dataType: string
+		lineageTag: 2d989b41-7ada-4b90-aa52-a90ca3188dca
+		summarizeBy: none
+		sourceColumn: Field
+
+		annotation SummarizationSetBy = Automatic
+
+	column Description
+		dataType: string
+		lineageTag: 07d04deb-1543-4206-aacd-6783fc1f891d
+		summarizeBy: none
+		sourceColumn: Description
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Data_Dictionary = m
+		mode: import
+		source =
+				let
+				  Source = Csv.Document(File.Contents("D:\courses\Data Analysis 26-27\Projects\CRM_Sales_Opportunities\data\data_dictionary.csv"), [Delimiter = ",", Columns = 3, QuoteStyle = QuoteStyle.None]),
+				  #"Promoted headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true])
+				in
+				  #"Promoted headers"
+
+	annotation PBI_ResultType = Table
+

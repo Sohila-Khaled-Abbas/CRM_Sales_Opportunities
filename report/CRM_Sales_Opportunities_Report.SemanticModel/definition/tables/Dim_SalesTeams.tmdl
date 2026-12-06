@@ -1,0 +1,78 @@
+table Dim_SalesTeams
+	lineageTag: 3c3dd673-bbe0-4bc6-a2a7-82ce3626037e
+
+	column sales_agent
+		dataType: string
+		lineageTag: cf50e3e9-b949-4770-854c-b946c5228e2c
+		summarizeBy: none
+		sourceColumn: sales_agent
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column manager
+		dataType: string
+		lineageTag: ac7688cf-ab8a-45c0-85ed-c090d4d44bab
+		summarizeBy: none
+		sourceColumn: manager
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column regional_office
+		dataType: string
+		lineageTag: 7581d86a-5396-4971-ae8b-5cf3c07dbd37
+		summarizeBy: none
+		sourceColumn: regional_office
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	hierarchy 'Sales Org Hierarchy'
+		lineageTag: 1e3aac51-d616-4be1-a2c8-802bd8e5d3b9
+
+		level regional_office
+			lineageTag: c91a3605-1698-422b-9b96-1335d99bf324
+			column: regional_office
+
+		level manager
+			lineageTag: c5137b1d-ee6e-446a-9a57-4cdac32d8168
+			column: manager
+
+		level sales_agent
+			lineageTag: aeb13eb8-e55f-44d5-88cb-da717487ead6
+			column: sales_agent
+
+	partition Dim_SalesTeams = m
+		mode: import
+		queryGroup: 01_Dimensions
+		source =
+				let
+				    Source = Access.Database(File.Contents(pAccessPath), [CreateNavigationProperties = false]),
+				    Nav_SalesTeams = Source{[Schema = "", Item = "sales_teams"]}[Data],
+				    DropNavCols = Table.RemoveColumns(Nav_SalesTeams, {"sales_pipeline"}, MissingField.Ignore),
+				    CleanText = Table.TransformColumns(
+				        DropNavCols,
+				        {
+				            {"sales_agent", Text.Trim, type text},
+				            {"manager", Text.Trim, type text},
+				            {"regional_office", Text.Trim, type text}
+				        }
+				    ),
+				    EnforceTypes = Table.TransformColumnTypes(
+				        CleanText,
+				        {
+				            {"sales_agent", type text},
+				            {"manager", type text},
+				            {"regional_office", type text}
+				        }
+				    ),
+				    SetPrimaryKey = Table.AddKey(EnforceTypes, {"sales_agent"}, true)
+				in
+				    SetPrimaryKey
+
+	annotation PBI_ResultType = Table
+
