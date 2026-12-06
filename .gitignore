@@ -44,12 +44,14 @@
 # ---------------------------------------------------------------------
 # 3. Source database
 #
-# The Access file holds the full dataset and is binary. It is the data,
-# not the model, so it stays out. The CSVs in the repo root are the
-# portable copy. The .laccdb file is Access's lock file and changes every time
-# the database is opened.
+# The .accdb IS tracked. It is the source this project demonstrates, and a
+# clone should refresh without hunting for a copy. It is binary, so Git
+# stores each version whole: no diff, and the history grows with every
+# change. Keep it stable rather than churning it.
+#
+# The .laccdb file is Access's lock file and changes every time the
+# database is opened, so it stays out.
 # ---------------------------------------------------------------------
-*.accdb
 *.laccdb
 *.mdb
 
@@ -112,7 +114,8 @@ $RECYCLE.BIN/
 #                           visual JSON - this is the actual project
 #   StaticResources/        images and theme files the report uses
 #   .pbi/editorSettings.json  shared editor settings, meant to travel
-#   *.csv                   the dataset, small and diffable
+#   *.csv                   the dataset in text form, small and diffable
+#   database/*.accdb        the Access source the whole pipeline is built on
 #   README.md, .gitignore
 # =====================================================================
 

@@ -193,7 +193,7 @@ CRM Sales Opportunities/
 │   ├── sales_teams.csv
 │   └── data_dictionary.csv
 ├── database/
-│   └── CRM_Sales_Pipeline.accdb          # the source database (not committed)
+│   └── CRM_Sales_Pipeline.accdb          # the source database
 ├── report/
 │   ├── CRM Sales Opportunities_Report.pbip
 │   ├── CRM Sales Opportunities_Report.Report/
@@ -251,10 +251,11 @@ The project ships without `.pbi/cache.abf`, the local copy of the model data. De
 
 **Point it at your copy of the database**
 
-The database file is not in the repository (see [Known limitations](#known-limitations)), so a clone opens the model but cannot refresh until a copy of `CRM_Sales_Pipeline.accdb` is available. Two steps:
+The database ships with the repository at `database/CRM_Sales_Pipeline.accdb`, so a clone can refresh without hunting for data. One step:
 
-1. Put the `.accdb` in `database/`.
-2. In Power BI Desktop: `Transform data > Manage Parameters > pAccessPath`, and set it to the full path of that file, for example `D:\courses\...\CRM Sales Opportunities\database\CRM_Sales_Pipeline.accdb`.
+1. In Power BI Desktop: `Transform data > Manage Parameters > pAccessPath`, and set it to the full path of that file on your machine, for example `D:\...\CRM Sales Opportunities\database\CRM_Sales_Pipeline.accdb`.
+
+Reading an `.accdb` needs the Microsoft Access Database Engine (ACE) provider installed on the machine. Power BI Desktop ships with a working provider; if the connector cannot be found, install the 64-bit ACE redistributable from Microsoft.
 
 Refresh. Every query reads the path from that one parameter.
 
@@ -281,7 +282,7 @@ git push
 git add .
 git commit -m "Initial commit: CRM Sales Opportunities report"
 git branch -M main
-git remote add origin <your-repo-url>
+git remote add origin https://github.com/Sohila-Khaled-Abbas/CRM_Sales_Opportunities.git
 git push -u origin main
 ```
 
@@ -294,7 +295,7 @@ git push -u origin main
   ```
 
 - **Hand-edited files** (TMDL or JSON edited outside Desktop) must be saved as UTF-8 **without BOM**, or Desktop will refuse to apply them.
-- **What not to commit**: `.pbi/cache.abf`, `.pbi/localSettings.json`, `.pbi/unappliedChanges.json`, any `.pbix`, the `.accdb`. All handled by the `.gitignore` in this repo.
+- **What not to commit**: `.pbi/cache.abf`, `.pbi/localSettings.json`, `.pbi/unappliedChanges.json`, any `.pbix`. All handled by the `.gitignore` in this repo. The `.accdb` is tracked on purpose, because it is the source the project demonstrates.
 - **Rolling back** one file to an earlier commit:
 
   ```bash
@@ -321,7 +322,7 @@ The model reads from `database/CRM_Sales_Pipeline.accdb`. The same records are a
 
 These are the things I would fix before calling this production-grade.
 
-1. **The database does not travel with the repo.** `.gitignore` excludes `*.accdb`, so `database/` is empty on GitHub. Anyone cloning can read every query, the full model and the report, but cannot refresh until they supply their own copy of the CRM database and point `pAccessPath` at it. Committing the file, or putting it in Git LFS, would make the repo self-contained; leaving it out keeps a binary blob out of history. That trade-off is still open.
+1. **The database is a binary in the repo.** `CRM_Sales_Pipeline.accdb` is committed on purpose, because the Access pipeline is the thing being demonstrated and a clone should refresh without extra steps. The cost is that Git stores every version of a binary whole: it has no reviewable diff and it grows the history each time it changes. Editing the data and committing repeatedly is the pattern to avoid. If the file ever starts changing often, Git LFS is the right home for it.
 2. **The parameter holds an absolute path.** The current value of `pAccessPath` is my machine's path, so it is visible in `expressions.tmdl`. It has to be changed once after cloning.
 3. **Fixed 4K canvas.** The layout is designed at 3840 x 2160. On a 1080p laptop the type is small, and it does not reflow for mobile. A second, smaller layout or a responsive theme would be the fix.
 4. **HTML cards are long DAX strings.** Several measures build HTML and CSS by concatenation. They look good, but the CSS is repeated per measure and they diff badly in Git. A shared CSS measure, or moving to a proper custom visual, would cut that maintenance cost.
@@ -332,7 +333,6 @@ These are the things I would fix before calling this production-grade.
 
 ## What I would build next
 
-- Decide the database question: commit the `.accdb` (or move it to Git LFS) so a clone refreshes with no manual steps.
 - Pull the shared card CSS into one measure so the look is defined once.
 - Add a small data quality page or a Power Query validation step on the fact table.
 - Publish to a Fabric workspace through an on-premises data gateway and wire Git integration, so the repo becomes the source of truth for a deployed report.
@@ -345,4 +345,4 @@ These are the things I would fix before calling this production-grade.
 
 ---
 
-Built by **Sohila Abbas**. Questions or feedback: open an issue on this repository.
+Built by **Sohila Abbas** ([@Sohila-Khaled-Abbas](https://github.com/Sohila-Khaled-Abbas)). Questions or feedback: open an issue on this repository.
